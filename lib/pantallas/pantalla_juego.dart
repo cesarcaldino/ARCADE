@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../datos/juegos.dart';
+import '../widgets/vista_juego.dart';
 
-/// Pinta a pantalla completa el juego HTML seleccionado dentro de un WebView.
+/// Pinta a pantalla completa el juego HTML seleccionado (WebView o iframe en web).
 class PantallaJuego extends StatefulWidget {
   const PantallaJuego({super.key, required this.juego});
 
@@ -14,23 +15,10 @@ class PantallaJuego extends StatefulWidget {
 }
 
 class _PantallaJuegoState extends State<PantallaJuego> {
-  late final WebViewController _controlador;
   bool _cargando = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _controlador = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (_) {
-            if (mounted) setState(() => _cargando = false);
-          },
-        ),
-      )
-      ..loadFlutterAsset(widget.juego.rutaAsset);
+  void _alCargar() {
+    if (mounted) setState(() => _cargando = false);
   }
 
   @override
@@ -40,7 +28,9 @@ class _PantallaJuegoState extends State<PantallaJuego> {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned.fill(child: WebViewWidget(controller: _controlador)),
+            Positioned.fill(
+              child: VistaJuego(juego: widget.juego, alCargar: _alCargar),
+            ),
             if (_cargando)
               Positioned.fill(
                 child: DecoratedBox(
@@ -83,13 +73,16 @@ class _PantallaJuegoState extends State<PantallaJuego> {
             Positioned(
               top: 8,
               left: 8,
-              child: Material(
-                color: Colors.black54,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Volver a los juegos',
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.of(context).maybePop(),
+              // En web evita que el iframe del juego se quede con el clic.
+              child: PointerInterceptor(
+                child: Material(
+                  color: Colors.black54,
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Volver a los juegos',
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
                 ),
               ),
             ),

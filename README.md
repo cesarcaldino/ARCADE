@@ -5,11 +5,13 @@ Aplicación móvil que carga videojuegos hechos con HTML, CSS y JavaScript.
 ## App Flutter
 
 - `lib/pantallas/carrusel_juegos.dart`: carrusel vertical de tarjetas que bajan solas; tocar la tarjeta destacada abre el juego.
-- `lib/pantallas/pantalla_juego.dart`: WebView a pantalla completa que carga `assets/juegos/<juego>/index.html`.
+- `lib/pantallas/pantalla_juego.dart`: pantalla completa que carga `assets/juegos/<juego>/index.html` mediante `lib/widgets/vista_juego.dart` (WebView en Android/iOS, `<iframe>` en web).
 - `lib/datos/juegos.dart`: catálogo de juegos. Para añadir uno, agrega su entrada aquí y declara sus carpetas en `pubspec.yaml`.
 
 ```
-flutter run
+flutter run              # móvil
+flutter run -d chrome    # web
+flutter build web        # genera build/web para publicar
 ```
 
 ## Estructura
