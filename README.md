@@ -16,10 +16,6 @@ flutter run
 
 ```
 assets/juegos/
-├── arcade/                 # Menú principal: abre Nila y Chispa dentro de un iframe
-│   ├── index.html
-│   ├── css/estilos.css
-│   └── js/main.js
 ├── nila-serpiente/         # Nila, serpiente de Eldoria
 │   ├── index.html
 │   ├── css/estilos.css
@@ -44,4 +40,4 @@ Cada juego es independiente: su `index.html` enlaza su propio CSS y JavaScript.
 cd assets/juegos && python3 -m http.server 8080
 ```
 
-Abrir `http://localhost:8080/arcade/` (o la carpeta de cualquier juego).
+Abrir la carpeta de cualquier juego, p. ej. `http://localhost:8080/nila-serpiente/`.

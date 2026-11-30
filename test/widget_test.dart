@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(const ArcadeApp());
     await tester.pump();
 
-    expect(find.text('ARCADE'), findsOneWidget);
+    expect(find.text('ARCADE LAB'), findsOneWidget);
     expect(destacado(tester), catalogoJuegos.first);
   });
 
