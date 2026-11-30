@@ -43,3 +43,11 @@ cd assets/juegos && python3 -m http.server 8080
 ```
 
 Abrir la carpeta de cualquier juego, p. ej. `http://localhost:8080/nila-serpiente/`.
+
+## Compartir en un solo archivo
+
+```
+python3 tool/generar_html.py
+```
+
+Genera `build/arcade.html`: un único archivo con el carrusel y todos los juegos incrustados (CSS y JS incluidos). Se abre con doble clic, sin servidor ni internet. Lee el catálogo de `lib/datos/juegos.dart`, así que basta con volver a ejecutarlo al añadir juegos.
