@@ -97,7 +97,7 @@ class _CarruselJuegosState extends State<CarruselJuegos> {
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 24, 24, 4),
               child: Text(
-                'ARCADE',
+                'ARCADE LAB',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 34,
