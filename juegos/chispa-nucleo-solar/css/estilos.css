@@ -1,0 +1,39 @@
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+    --bg: #eceaf2; --tx: #1d2230; --card: #ffffff; --bt: #3a4a9c; --bx: #ffffff; --ln: #c9c7d6; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #0f121b; --tx: #e8eaf3; --card: #1a1f2e; --bt: #7f93ff; --bx: #0f121b; --ln: #333a52; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #0f121b; --tx: #e8eaf3; --card: #1a1f2e; --bt: #7f93ff; --bx: #0f121b; --ln: #333a52; color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #juego { position: relative; width: 100%; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #000; }
+  canvas { display: block; width: 100%; height: auto; flex: none; background: #000; }
+  #ctl { flex: 1; min-height: 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; background: var(--bg); }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; background: var(--bt); color: var(--bx); cursor: pointer; min-height: 48px; }
+  button:focus-visible { outline: 3px solid var(--tx); outline-offset: 2px; }
+  #ctl button { font-size: 1.25rem; touch-action: none; min-height: 0; }
+  #bDisp { background: #e0a100; color: #1d1500; }
+  #bMenu { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; z-index: 3; width: 52px; height: 44px; min-height: 0;
+    background: rgba(20,24,40,.7); color: #fff; border: 2px solid rgba(255,255,255,.35); }
+  @media (min-aspect-ratio: 1/1) {              /* horizontal: el juego ocupa toda la pantalla y los botones van encima */
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    #ctl { position: absolute; inset: 0; padding: 0; gap: 0; min-height: 0; background: transparent; }
+    #ctl button { border-radius: 0; background: rgba(255,255,255,.06); color: rgba(255,255,255,.85); display: flex;
+      align-items: flex-end; justify-content: center; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  }
+  #menu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(8,10,18,.72);
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; overflow-y: auto; touch-action: pan-y; }
+  #menu[hidden], #toast[hidden] { display: none; }
+  .caja { width: min(100%, 420px); background: var(--card); border-radius: 16px; padding: 18px; box-sizing: border-box; max-height: 100%; overflow-y: auto; }
+  .caja svg { display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 10px; }
+  .caja h2 { margin: 0 0 10px; font-size: 1.35rem; text-align: center; }
+  .caja p { margin: 0 0 10px; line-height: 1.5; }
+  .caja > button { display: block; width: 100%; margin: 8px 0; }
+  .caja .pri { background: #e0a100; color: #1d1500; }
+  .gr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .gr button { padding: 6px 0; display: flex; flex-direction: column; align-items: center; font-size: 1.05rem; }
+  .gr button:disabled { opacity: .35; cursor: not-allowed; }
+  .gr small { font-size: .6rem; }
+  .est { text-align: center; font-size: 1.8rem; color: #e0a100; }
+  #toast { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 20;
+    background: var(--bt); color: var(--bx); padding: 10px 16px; border-radius: 10px; max-width: 90vw; text-align: center; }

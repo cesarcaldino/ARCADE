@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Nila de Eldoria</title>
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <h1>Nila, serpiente de Eldoria</h1>
+  <div id="marcador"></div>
+  <div class="selector" id="selector" aria-label="Niveles"></div>
+  <canvas id="lienzo" width="400" height="400" aria-label="Tablero del juego"></canvas>
+  <div id="mensaje"></div>
+  <div class="pad" id="pad" aria-label="Controles de dirección">
+    <span class="p-arr p-up" data-dir="arriba"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="p-arr p-der" data-dir="der"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="p-arr p-abajo" data-dir="abajo"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="p-arr p-izq" data-dir="izq"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </div>
+  <div class="acciones">
+    <button id="pausa">⏸ Pausa</button>
+    <button id="sonido" aria-label="Sonido">🔊</button>
+    <button id="guardar">💾 Guardar</button>
+    <button id="logros" aria-label="Logros">🏆</button>
+    <button id="dificultad">Normal</button>
+    <button id="reiniciar">Reiniciar nivel</button>
+    <button id="siguiente" hidden>Siguiente nivel</button>
+  </div>
+
+<button id="menuBtn" aria-label="Menú">☰</button>
+  <div id="menu" hidden><div class="mcaja" id="mcont"></div></div>
+  <div id="toast" hidden></div>
+  <div id="historia" role="dialog" aria-modal="true" aria-labelledby="historia-titulo" hidden>
+    <div class="historia-caja">
+      <div id="historia-imagen"></div>
+      <h2 id="historia-titulo"></h2>
+      <div id="historia-texto"></div>
+      <button id="historia-boton"></button>
+    </div>
+  </div>
+
+<script src="js/juego.js"></script>
+</body>
+</html>

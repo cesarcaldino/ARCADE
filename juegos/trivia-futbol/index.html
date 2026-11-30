@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trivia Football Arcade</title>
+<link rel="stylesheet" href="css/estilos.css"></head><body>
+<div id="app">
+ <div id="snd"><button id="bm">MÚSICA: SÍ</button><button id="bs">EFECTOS: SÍ</button></div>
+ <div class="hud">
+  <div class="box">MONEDAS<b id="co">0</b></div>
+  <div class="box">NIVEL<b id="lv">1</b></div>
+  <div class="box">ACIERTOS<b id="pr">0/10</b></div>
+  <div class="box">GOLES EN CONTRA<b id="go">○○○</b></div>
+ </div>
+ <div class="stage"><canvas id="cv" width="320" height="180"></canvas><div id="bub"></div></div>
+ <div id="timer"><span id="tm">20s</span><div id="bar"><div id="fill"></div></div></div>
+ <div id="q">Preparando el partido...</div>
+ <div id="opts"></div>
+ <div id="ov"></div>
+</div>
+
+<!-- ===== BANCO DE PREGUNTAS (independiente de la lógica). Formato: pregunta|correcta|incorrecta|incorrecta|incorrecta. Un arreglo por nivel de dificultad ===== -->
+<script src="js/banco-preguntas.js"></script>
+
+<script src="js/juego.js"></script>
+</body></html>
