@@ -154,4 +154,20 @@ const RAW=[
 "¿Quién ganó el Balón de Oro de 1990?|Lothar Matthäus|Diego Maradona|Roberto Baggio|Marco van Basten",
 "¿Quién ganó el Balón de Oro de 1993?|Roberto Baggio|Romário|George Weah|Dennis Bergkamp"]
 ];
-const BANK=RAW.map(l=>l.map(s=>{const a=s.split("|");return{q:a[0],a:a[1],o:a.slice(1)}}));
+function temaPregunta(texto,respuesta=""){
+ const t=texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const a=respuesta.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const mexico=["mexico","mexicano","azteca","liga mx","concacaf","chivas","pumas","cruz azul","club america","toluca","monterrey","tigres"];
+ const sudamerica=["argentina","brasil","brazil","uruguay","chile","paraguay","colombia","peru","ecuador","bolivia","venezuela","conmebol","copa america","libertadores","boca juniors","river plate","racing club","independiente"];
+ const europa=["uefa","eurocopa","champions league","copa de europa","europa league","premier league","la liga","serie a","bundesliga","ligue 1","anfield","camp nou","old trafford","etihad","emirates","mestalla","stamford bridge","parc des princes","estadio da luz","tottenham","real madrid","barcelona","milan","bayern","liverpool","chelsea","arsenal","juventus","ajax","porto","benfica","inter de milan","nottingham forest","aston villa","celtic","francia","italia","espana","alemania","inglaterra","portugal","paises bajos","holanda","belgica","dinamarca","grecia","croacia","austria","suecia","suiza","noruega","escocia","gales","irlanda","polonia","hungria","checoslovaquia","yugoslavia","union sovietica","rusia","turquia","serbia","rumania"];
+ if(mexico.some(p=>t.includes(p)))return"mexico";
+ if(sudamerica.some(p=>t.includes(p)))return"sudamerica";
+ if(europa.some(p=>t.includes(p)))return"europa";
+ if(/mundial|world cup/.test(t)){if(/organiz|sede/.test(t)&&mexico.some(p=>a.includes(p)))return"mexico";return"general"}
+ const temaRespuesta=t+" "+a;
+ if(mexico.some(p=>temaRespuesta.includes(p)))return"mexico";
+ if(sudamerica.some(p=>temaRespuesta.includes(p)))return"sudamerica";
+ if(europa.some(p=>temaRespuesta.includes(p)))return"europa";
+ return"general";
+}
+const BANK=RAW.map((l,n)=>l.map(s=>{const a=s.split("|");return{q:a[0],a:a[1],o:a.slice(1),tema:temaPregunta(a[0],a[1]),tipo:"opcion",nivel:n+1}}));

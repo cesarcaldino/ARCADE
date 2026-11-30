@@ -4,26 +4,30 @@
 <title>Trivia Football Arcade</title>
 <link rel="stylesheet" href="css/estilos.css"></head><body>
 <div id="app">
- <div id="snd"><button id="bm">MÚSICA: SÍ</button><button id="bs">EFECTOS: SÍ</button><button id="bv" aria-pressed="false">VOZ: NO</button></div>
+ <div id="snd" role="group" aria-label="Controles de audio"><button id="bm" type="button" aria-label="Activar o silenciar música" aria-pressed="true">MÚSICA: SÍ</button><button id="bs" type="button" aria-label="Activar o silenciar efectos" aria-pressed="true">EFECTOS: SÍ</button><button id="bv" type="button" aria-label="Activar o desactivar voz del presentador" aria-pressed="false">VOZ: NO</button></div>
  <div class="hud">
-  <div class="box">MONEDAS<div class="coinline"><b id="co">0</b><span id="mult">x1</span></div></div>
+  <div class="box">MONEDAS<div class="coinline"><b id="co">0</b><span id="mult">x1</span><span id="boost" hidden></span></div></div>
   <div class="box">NIVEL<b id="lv">1</b></div>
   <div class="box">ACIERTOS<b id="pr">0/10</b></div>
   <div class="box">GOLES EN CONTRA<b id="go">○○○</b></div>
  </div>
+ <div id="world-cup" hidden aria-live="polite"></div>
  <div class="stage"><canvas id="cv" width="320" height="180"></canvas><div id="bub"></div><div id="bonus-float" aria-live="polite"></div></div>
- <div id="timer-row"><div id="timer"><span id="tm">20s</span><div id="bar"><div id="fill"></div></div></div><button id="bp" type="button" aria-label="Pausar partida" disabled>Ⅱ PAUSA</button></div>
- <div id="q">Preparando el partido...</div>
+ <div id="timer-row"><div id="timer" role="timer" aria-label="Tiempo restante"><span id="tm" aria-label="20 segundos restantes" aria-live="off">20s</span><div id="bar" role="progressbar" aria-label="Tiempo restante de la pregunta" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"><div id="fill"></div></div></div><button id="bp" type="button" aria-label="Pausar partida" aria-pressed="false" disabled>Ⅱ PAUSA</button></div>
+ <div id="q" aria-live="polite" aria-atomic="true">Preparando el partido...</div>
+ <div id="clues" hidden aria-live="polite"></div>
+ <div id="penalty-score" hidden aria-live="polite"></div>
  <div id="opts"></div>
  <div id="powerups" hidden aria-label="Comodines">
   <button type="button" data-joker="fifty" aria-label="Usar 50/50 por 150 monedas">50/50 · 150</button>
   <button type="button" data-joker="time" aria-label="Añadir 10 segundos por 100 monedas">+10 s · 100</button>
   <button type="button" data-joker="skip" aria-label="Saltar pregunta por 250 monedas">SALTAR · 250</button>
+  <button type="button" id="bvar" aria-label="Revisar pregunta con VAR por 200 monedas">VAR · 200</button>
  </div>
  <div id="ov"></div>
 </div>
 
-<!-- ===== BANCO DE PREGUNTAS (independiente de la lógica). Formato: pregunta|correcta|incorrecta|incorrecta|incorrecta. Un arreglo por nivel de dificultad ===== -->
+<!-- ===== BANCO DE PREGUNTAS (independiente de la lógica). Formato: pregunta|correcta|incorrecta|incorrecta|incorrecta; cada pregunta recibe su tema al cargarse. ===== -->
 <script src="js/banco-preguntas.js"></script>
 
 <script src="js/juego.js"></script>

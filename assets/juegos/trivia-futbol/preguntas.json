@@ -1,0 +1,50 @@
+[
+  {
+    "tipo": "opcion",
+    "q": "¿Qué equipo ganó la UEFA Champions League de 2023?",
+    "a": "Manchester City",
+    "o": ["Manchester City", "Inter de Milán", "Real Madrid", "Bayern Múnich"],
+    "tema": "europa",
+    "nivel": 2
+  },
+  {
+    "tipo": "opcion",
+    "q": "¿Qué club brasileño ganó la Copa Libertadores de 2022?",
+    "a": "Flamengo",
+    "o": ["Flamengo", "Athletico Paranaense", "Palmeiras", "River Plate"],
+    "tema": "sudamerica",
+    "nivel": 3
+  },
+  {
+    "tipo": "opcion",
+    "q": "¿En qué país se encuentra el estadio Monumental de Núñez?",
+    "a": "Argentina",
+    "o": ["Argentina", "Uruguay", "Chile", "Paraguay"],
+    "tema": "sudamerica",
+    "nivel": 2
+  },
+  {
+    "tipo": "opcion",
+    "q": "¿Qué selección ganó la Eurocopa femenina de 2022?",
+    "a": "Inglaterra",
+    "o": ["Inglaterra", "Alemania", "España", "Suecia"],
+    "tema": "europa",
+    "nivel": 3
+  },
+  {
+    "tipo": "opcion",
+    "q": "¿Qué equipo juega como local en el Estadio Akron?",
+    "a": "Chivas de Guadalajara",
+    "o": ["Chivas de Guadalajara", "Club América", "Tigres UANL", "Cruz Azul"],
+    "tema": "mexico",
+    "nivel": 1
+  },
+  {
+    "tipo": "opcion",
+    "q": "¿Cuántas tarjetas amarillas en un mismo partido provocan una expulsión?",
+    "a": "Dos",
+    "o": ["Dos", "Una", "Tres", "Cuatro"],
+    "tema": "general",
+    "nivel": 1
+  }
+]
