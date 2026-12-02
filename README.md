@@ -66,3 +66,39 @@ python3 tool/generar_html.py
 ```
 
 Genera `build/arcade.html`: un único archivo con el carrusel y todos los juegos incrustados (CSS y JS incluidos). Se abre con doble clic, sin servidor ni internet. Lee el catálogo de `lib/datos/juegos.dart`, así que basta con volver a ejecutarlo al añadir juegos.
+
+## Desplegar con Docker
+
+La imagen (`dockerfiles/Dockerfile`, basada en `nginx:alpine`) sirve el contenido de `build/web`. Todos los comandos se ejecutan desde la raíz del proyecto.
+
+### Local
+
+```
+flutter build web --release
+docker build -f dockerfiles/Dockerfile -t proyecto-arcade:latest .
+docker run -d --name arcade -p 8080:80 proyecto-arcade:latest
+```
+
+Abrir `http://localhost:8080`. Para detenerlo: `docker rm -f arcade`.
+
+### Producción
+
+El juego está publicado en `https://unsurlily-zonate-sabina.ngrok-free.dev/arcade/`.
+
+En el servidor, un contenedor `nginx:alpine` (`/root/servicios/arcade/`) sirve la carpeta `web/` montada como volumen. El tráfico entra por el túnel ngrok hacia un proxy inverso (`/root/servicios/gateway/`), que envía `/arcade/` al juego y el resto a n8n. La documentación del servidor está en `/root/servicios/README.md`.
+
+Para actualizar el juego basta con compilarlo con el prefijo `/arcade/` y subirlo por SFTP. No hay que reconstruir la imagen ni reiniciar el contenedor:
+
+```
+flutter build web --release --base-href /arcade/
+sftp vps-remoto
+sftp> put -r build/web/* /root/servicios/arcade/web/
+```
+
+`vps-remoto` es un alias definido en `~/.ssh/config` con el host, el usuario y la llave del servidor.
+
+Notas:
+
+- Sin `--base-href /arcade/` la app carga en blanco en producción. Para probar con Docker en local (sección anterior), compilar de nuevo sin ese parámetro.
+- Si los navegadores siguen mostrando la versión anterior, forzar la recarga: el service worker de Flutter guarda caché.
+- La primera visita desde el navegador muestra un aviso de ngrok (plan gratuito); basta con aceptarlo.
