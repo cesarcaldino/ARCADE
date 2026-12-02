@@ -363,6 +363,24 @@ button.no{border-color:#ff9baa!important;background:linear-gradient(145deg,#9d34
 #ov.defeat button:hover{transform:translateY(-1px);filter:brightness(1.16);background:linear-gradient(145deg,#315487,#20385f)}
 #ov.settings,#ov.player-editor,#ov.match-setup{justify-content:flex-start}
 #ov .screen-intro{max-width:560px;margin:0;color:#d4def2;font:500 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.daily-intro{justify-content:flex-start;gap:14px;background:radial-gradient(ellipse at 50% 0,#29466c66,transparent 42%),linear-gradient(155deg,rgba(13,23,45,.985),rgba(7,13,28,.99))}
+#ov.daily-intro .daily-intro-header{display:grid;justify-items:center;gap:8px;width:min(100%,760px);text-align:center}
+#ov.daily-intro .daily-intro-header h1{margin:0;color:#ffe08b;font-size:clamp(28px,6vw,42px)}
+#ov.daily-intro .daily-intro-header .screen-intro{max-width:620px}
+#ov.daily-intro .daily-intro-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(100%,760px)}
+#ov.daily-intro .daily-intro-meta span{padding:7px 12px;border:1px solid #607da8;border-radius:999px;background:linear-gradient(145deg,#1b3154,#12213b);color:#eaf1ff;font:700 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.daily-intro .daily-intro-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,760px);text-align:left}
+#ov.daily-intro .daily-intro-card{display:grid;align-content:start;gap:8px;padding:14px;border:1px solid #47658e;border-radius:14px;background:linear-gradient(145deg,rgba(25,44,77,.94),rgba(13,25,48,.96));box-shadow:inset 0 1px 0 #ffffff0a,0 8px 18px #0003}
+#ov.daily-intro .daily-intro-card h2{display:flex;align-items:center;gap:8px;margin:0;color:#ffe08b;font:800 14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.daily-intro .daily-intro-card h2 span{font-size:19px}
+#ov.daily-intro .daily-intro-card p{margin:0;color:#dce7fa;font:500 13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.daily-intro .daily-intro-note{width:min(100%,700px);margin:0;padding:11px 14px;border:1px solid #52799a;border-radius:10px;background:#102842;color:#dce7fa;text-align:left;font:500 13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.daily-intro .daily-intro-note b{color:#ffe08b}
+#ov.daily-intro .daily-save-warning{border-color:#b77b44;background:linear-gradient(145deg,#493522,#302417)}
+#ov.daily-intro .daily-save-warning b{color:#ffd166}
+#ov.daily-intro .daily-intro-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,700px)}
+#ov.daily-intro .daily-intro-start{border-color:#4f9b83;background:linear-gradient(145deg,#17634f,#124537)}
+#ov.daily-intro .daily-intro-start:hover:not(:disabled){background:linear-gradient(145deg,#217a63,#175641)}
 #ov.match-setup .setup-group{display:grid;gap:8px;width:min(100%,680px);margin:0;padding:12px;border:1px solid #354c72;border-radius:14px;background:linear-gradient(145deg,rgba(20,36,67,.94),rgba(14,26,50,.94));text-align:left}
 #ov.match-setup .setup-group legend{padding:0 6px;color:#ffe08b;font:800 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.08em}
 #ov.match-setup .setup-group>p{margin:0;color:#bdcce4;font:500 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -432,6 +450,12 @@ html[data-font-size="large"] #ov.achievements .achievement-copy small{font-size:
 html[data-font-size="very-large"] #ov.achievements .achievement-copy b{font-size:17px}
 html[data-font-size="very-large"] #ov.achievements .achievement-copy small{font-size:15px}
 @media(max-width:560px){
+ #ov.daily-intro{gap:10px;padding:14px 10px}
+ #ov.daily-intro .daily-intro-header{gap:6px}
+ #ov.daily-intro .daily-intro-cards{grid-template-columns:1fr;gap:8px}
+ #ov.daily-intro .daily-intro-card{gap:5px;padding:10px}
+ #ov.daily-intro .daily-intro-actions{flex-direction:column-reverse}
+ #ov.daily-intro .daily-intro-actions button{width:100%;text-align:center}
  #ov.match-setup,#ov.settings{gap:10px}
  #ov.match-setup .setup-group{padding:9px}
  #ov.settings .settings-group{padding:10px}

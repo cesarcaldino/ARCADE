@@ -28,10 +28,19 @@ assets/juegos/
 │   └── js/juego.js
 └── trivia-futbol/          # Trivia Football Arcade
     ├── index.html
-    ├── css/estilos.css
+    ├── css/
+    │   ├── estilos.css
+    │   └── mi-liga.css
     └── js/
         ├── banco-preguntas.js   # Preguntas, separadas de la lógica
-        └── juego.js
+        ├── juego.js
+        └── mi-liga/             # Gestión local de equipos, liga y estadísticas
+            ├── modelo.js
+            ├── calendario.js
+            ├── estadisticas.js
+            ├── partidos.js
+            ├── ui.js
+            └── tests/
 ```
 
 Cada juego es independiente: su `index.html` enlaza su propio CSS y JavaScript.
@@ -43,6 +52,12 @@ cd assets/juegos && python3 -m http.server 8080
 ```
 
 Abrir la carpeta de cualquier juego, p. ej. `http://localhost:8080/nila-serpiente/`.
+
+Pruebas de Mi Liga:
+
+```
+cd assets/juegos/trivia-futbol && node --test js/mi-liga/tests/mi-liga.test.cjs
+```
 
 ## Compartir en un solo archivo
 

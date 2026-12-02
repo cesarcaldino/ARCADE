@@ -1,0 +1,231 @@
+#ov.mi-liga{justify-content:flex-start;align-items:stretch;gap:14px;padding:clamp(12px,2.4vw,24px);overflow-y:auto;text-align:left;background:radial-gradient(ellipse at 50% 0,#29466c66,transparent 42%),linear-gradient(155deg,rgba(13,23,45,.99),rgba(7,13,28,.99));font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.mi-liga h1,#ov.mi-liga h2,#ov.mi-liga h3,#ov.mi-liga h4,#ov.mi-liga p{margin:0}
+#ov.mi-liga button,#ov.mi-liga input,#ov.mi-liga select{font:600 14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ov.mi-liga button{min-height:40px;padding:9px 12px;border:1px solid #7188ad;border-radius:9px;background:linear-gradient(145deg,#263f6b,#1a2d50);box-shadow:0 4px 10px #0004;color:#fff;text-align:center}
+#ov.mi-liga button:hover:not(:disabled){filter:brightness(1.14);transform:translateY(-1px)}
+#ov.mi-liga button:disabled{opacity:.48;cursor:not-allowed}
+#ov.mi-liga .ml-header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(100%,1040px);margin:0 auto}
+#ov.mi-liga .ml-brand{display:flex;align-items:center;gap:12px;min-width:0}
+#ov.mi-liga .ml-brand-icon{display:grid;flex:0 0 48px;width:48px;height:48px;place-items:center;border:2px solid #ffd166;border-radius:12px;background:linear-gradient(145deg,#1d714d,#12412f);font-size:25px;box-shadow:0 5px 12px #0005}
+#ov.mi-liga .ml-brand p,.ml-page-title>p{color:#8dd8f5;font-size:10px;font-weight:850;letter-spacing:.13em}
+#ov.mi-liga .ml-brand h1{color:#ffe08b;font:900 clamp(24px,5vw,36px)/1.05 "Courier New",monospace;text-shadow:2px 2px 0 #9c3346}
+#ov.mi-liga .ml-brand small{display:block;margin-top:3px;color:#bdcce4;font-size:12px}
+#ov.mi-liga .ml-back{font-size:12px}
+#ov.mi-liga .ml-nav{display:flex;gap:6px;width:min(100%,1040px);margin:0 auto;padding:3px 1px 8px;overflow-x:auto;border-bottom:1px solid #47658e;scrollbar-color:#7188ad #101c36;scrollbar-width:thin}
+#ov.mi-liga .ml-nav button{display:flex;flex:0 0 auto;align-items:center;gap:6px;min-height:38px;padding:7px 10px;background:#142442;font-size:12px}
+#ov.mi-liga .ml-nav button.active{border-color:#ffd166;background:linear-gradient(145deg,#385b83,#203c63);color:#ffe08b;box-shadow:inset 0 -2px #ffd166}
+#ov.mi-liga .ml-main{display:grid;gap:14px;width:min(100%,1040px);margin:0 auto}
+#ov.mi-liga .ml-page-title{display:grid;gap:4px;padding:2px 0}
+#ov.mi-liga .ml-page-title h2{color:#ffe08b;font:900 clamp(22px,4vw,30px)/1.12 "Courier New",monospace}
+#ov.mi-liga .ml-page-title>span{color:#d4def2;font-size:14px;line-height:1.45}
+#ov.mi-liga .ml-notice,#ov.mi-liga .ml-warning{width:min(100%,1040px);margin:0 auto;padding:10px 12px;border:1px solid #36d399;border-radius:9px;background:#123d3a;color:#ddfff0;font-size:13px}
+#ov.mi-liga .ml-warning{border-color:#e7a54c;background:#493522;color:#fff0d6}
+#ov.mi-liga .ml-dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ov.mi-liga .ml-card{display:grid;align-content:start;gap:12px;min-width:0;padding:14px;border:1px solid #47658e;border-radius:13px;background:linear-gradient(145deg,rgba(25,44,77,.96),rgba(13,25,48,.98));box-shadow:inset 0 1px 0 #ffffff0a,0 8px 18px #0003}
+#ov.mi-liga .ml-card h3,.ml-card-title{color:#ffe08b;font-size:13px;font-weight:850;letter-spacing:.04em}
+#ov.mi-liga .ml-card p{color:#dce7fa;font-size:13px;line-height:1.45}
+#ov.mi-liga .ml-team-card{grid-column:span 2;display:flex;align-items:center;gap:12px}
+#ov.mi-liga .ml-team-card>div{display:grid;flex:1;gap:3px;min-width:0}
+#ov.mi-liga .ml-team-card>div>p,.ml-next-match>p:first-child{color:#8dd8f5;font-size:10px;font-weight:850;letter-spacing:.11em}
+#ov.mi-liga .ml-team-card h3{overflow-wrap:anywhere;color:#fff;font-size:18px}
+#ov.mi-liga .ml-team-card>div>span,.ml-stat-card small{color:#bdcce4;font-size:12px}
+#ov.mi-liga .ml-crest{display:grid;flex:0 0 44px;width:44px;height:44px;place-items:center;border:2px solid var(--team-color,#37c987);border-radius:50%;background:#10233b;box-shadow:0 0 0 3px color-mix(in srgb,var(--team-color,#37c987) 20%,transparent);font-size:22px}
+#ov.mi-liga .ml-stat-card{gap:4px;text-align:center}
+#ov.mi-liga .ml-stat-card>span{color:#bdcce4;font-size:10px;font-weight:850;letter-spacing:.1em}
+#ov.mi-liga .ml-stat-card>b{color:#ffe08b;font:900 clamp(23px,4vw,32px)/1.1 "Courier New",monospace}
+#ov.mi-liga .ml-next-match{grid-column:span 2}
+#ov.mi-liga .ml-next-match h3{color:#fff;font-size:15px;line-height:1.45}
+#ov.mi-liga .ml-next-match h3 span{color:#8dd8f5;font-size:11px}
+#ov.mi-liga .ml-recent-list{display:grid;gap:7px}
+#ov.mi-liga .ml-recent-list>p{display:flex;justify-content:space-between;gap:8px;padding:7px;border-radius:7px;background:#10213a}
+#ov.mi-liga .ml-recent-list small{flex:0 0 auto;color:#aabbd6;font-size:11px}
+#ov.mi-liga .ml-quick-links{grid-column:span 2}
+#ov.mi-liga .ml-quick-links>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ov.mi-liga .ml-quick-links button{font-size:12px;text-align:left}
+#ov.mi-liga .ml-empty{color:#bdcce4;font-size:13px}
+#ov.mi-liga .ml-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
+#ov.mi-liga .ml-form-grid label,.ml-lineup-controls label,.ml-kickoff-form label,.ml-score-input label{display:grid;gap:5px;color:#dce7fa;font-size:12px;font-weight:750}
+#ov.mi-liga input:not([type="checkbox"]):not([type="color"]):not([type="file"]),#ov.mi-liga select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #6681ad;border-radius:8px;background:#0d1930;color:#fff}
+#ov.mi-liga input[type="color"]{width:100%;height:40px;padding:3px;border:1px solid #6681ad;border-radius:8px;background:#0d1930}
+#ov.mi-liga .ml-color-control{display:flex;align-items:center;gap:8px}
+#ov.mi-liga .ml-color-control select{flex:1}
+#ov.mi-liga .ml-color-swatch{flex:0 0 30px;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:var(--color-preview);box-shadow:0 0 0 2px #ffffff40,0 2px 6px #0008}
+#ov.mi-liga .ml-color-field>small{color:#bdcce4;font-size:10px;font-weight:500}
+#ov.mi-liga input[type="checkbox"]{width:19px;height:19px;accent-color:#36d399}
+#ov.mi-liga .ml-primary{border-color:#4f9b83;background:linear-gradient(145deg,#17634f,#124537)}
+#ov.mi-liga .ml-form-actions,.ml-row-actions,.ml-match-actions,.ml-schedule-toolbar,.ml-section-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ov.mi-liga .ml-form-actions{grid-column:1/-1}
+#ov.mi-liga .ml-section-heading{justify-content:space-between}
+#ov.mi-liga .ml-section-heading>div{display:grid;gap:3px}
+#ov.mi-liga .ml-section-heading p,.ml-help{color:#bdcce4;font-size:12px;line-height:1.5}
+#ov.mi-liga .ml-team-counts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ov.mi-liga .ml-rival-count{display:grid;gap:2px;min-width:118px;text-align:center}
+#ov.mi-liga .ml-rival-count b{font-size:9px;letter-spacing:.04em}
+#ov.mi-liga .ml-rival-count span{color:#8dd8f5;font-size:12px}
+#ov.mi-liga .ml-pill,.ml-tag{padding:5px 8px;border:1px solid #607da8;border-radius:999px;background:#142442;color:#dce7fa;font-size:11px;font-weight:750}
+#ov.mi-liga .ml-team-list,.ml-player-list,.ml-bench-list,.ml-match-list,.ml-discipline-list{display:grid;gap:8px}
+#ov.mi-liga .ml-team-row,.ml-player-row,.ml-bench-player{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border:1px solid #385477;border-radius:9px;background:#101e37}
+#ov.mi-liga .ml-team-row>div:nth-child(2),.ml-player-row>div:nth-of-type(2),.ml-bench-player>div{display:grid;flex:1;gap:2px;min-width:0}
+#ov.mi-liga .ml-team-row small,.ml-player-row small,.ml-bench-player small{color:#bdcce4;font-size:11px;text-transform:capitalize}
+#ov.mi-liga .ml-row-actions{margin-left:auto}
+#ov.mi-liga .ml-row-actions button{min-height:32px;padding:5px 8px;font-size:10px}
+#ov.mi-liga .ml-add-team{margin-top:12px;padding-top:12px;border-top:1px solid #385477}
+#ov.mi-liga .ml-add-team h4{grid-column:1/-1;color:#ffe08b;font-size:12px}
+#ov.mi-liga .ml-add-team .ml-team-type-help,#ov.mi-liga .ml-add-team .ml-team-limit{grid-column:1/-1}
+#ov.mi-liga .ml-player-avatar{display:grid;flex:0 0 36px;width:36px;height:36px;place-items:center;border:1px solid #6681ad;border-radius:50%;background:#1b3154;font-size:18px}
+#ov.mi-liga .ml-player-number{color:#ffe08b}
+#ov.mi-liga .ml-player-row strong{overflow-wrap:anywhere;color:#fff}
+#ov.mi-liga .ml-lineup-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#ov.mi-liga .ml-lineup-controls label{min-width:160px}
+#ov.mi-liga .ml-lineup-controls>span{margin-left:auto;color:#ffe08b;font-size:12px;font-weight:850}
+#ov.mi-liga .ml-pitch-wrap{width:100%;padding:12px;border:1px solid #47658e;border-radius:13px;background:#0d1930}
+#ov.mi-liga .ml-pitch{position:relative;width:min(100%,760px);aspect-ratio:1.62;margin:0 auto;overflow:hidden;border:3px solid #e8f4ec;border-radius:6px;background:repeating-linear-gradient(0deg,#267947 0 28px,#2d8850 28px 56px);box-shadow:inset 0 0 30px #102f1a}
+#ov.mi-liga .ml-pitch:before{position:absolute;inset:4%;border:2px solid #dff3e7;content:""}
+#ov.mi-liga .ml-pitch-half{position:absolute;top:50%;right:4%;left:4%;height:2px;background:#dff3e7}
+#ov.mi-liga .ml-pitch-center{position:absolute;top:50%;left:50%;width:27%;aspect-ratio:1;border:2px solid #dff3e7;border-radius:50%;transform:translate(-50%,-50%)}
+#ov.mi-liga .ml-pitch-box{position:absolute;left:30%;width:40%;height:17%;border:2px solid #dff3e7}
+#ov.mi-liga .ml-pitch-box-top{top:4%;border-top:0}
+#ov.mi-liga .ml-pitch-box-bottom{bottom:4%;border-bottom:0}
+#ov.mi-liga .ml-pitch-goal{position:absolute;left:41%;width:18%;height:3%;border:2px solid #dff3e7;background:#f8fafc55}
+#ov.mi-liga .ml-pitch-goal-top{top:0;border-top:0}
+#ov.mi-liga .ml-pitch-goal-bottom{bottom:0;border-bottom:0}
+#ov.mi-liga .ml-pitch-player{position:absolute;z-index:2;display:grid;justify-items:center;gap:1px;width:clamp(42px,8vw,60px);min-height:44px;padding:3px;border:2px solid #fff;border-radius:9px;background:var(--player-color,#e05260);box-shadow:0 3px 7px #0008;transform:translate(-50%,-50%);touch-action:none}
+#ov.mi-liga .ml-pitch-player b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#17233c;font-size:12px}
+#ov.mi-liga .ml-pitch-player small{width:100%;overflow:hidden;color:#fff;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+#ov.mi-liga .ml-remove-player{position:absolute;top:-8px;right:-7px;display:grid;width:17px;height:17px;place-items:center;border-radius:50%;background:#c72e43;color:#fff;font-size:12px}
+#ov.mi-liga .ml-bench-player>button{font-size:10px}
+#ov.mi-liga .ml-day-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ov.mi-liga .ml-day-card{display:grid;align-content:start;gap:6px;min-width:0;padding:9px;border:1px solid #385477;border-radius:9px;background:#101e37}
+#ov.mi-liga .ml-day-card h4{color:#ffe08b;font-size:12px}
+#ov.mi-liga .ml-day-card p{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:4px 6px;border-radius:6px;background:#142442;font-size:11px}
+#ov.mi-liga .ml-day-card p button{min-height:22px;padding:0 6px;border:0;background:#762f43;font-size:14px}
+#ov.mi-liga .ml-day-card>small,.ml-day-matches small{color:#bdcce4;font-size:10px;line-height:1.4}
+#ov.mi-liga .ml-day-matches{display:grid;gap:4px;padding-top:4px;border-top:1px solid #385477}
+#ov.mi-liga .ml-day-matches small{color:#dce7fa}
+#ov.mi-liga .ml-schedule-toolbar{justify-content:flex-end}
+#ov.mi-liga .ml-schedule-toolbar>span{margin-right:auto;color:#bdcce4;font-size:12px}
+#ov.mi-liga .ml-round{display:grid;gap:8px}
+#ov.mi-liga .ml-round>header{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #47658e;border-radius:8px;background:#172b4b}
+#ov.mi-liga .ml-round>header h3{color:#ffe08b;font-size:13px}
+#ov.mi-liga .ml-round>header span{color:#bdcce4;font-size:11px}
+#ov.mi-liga .ml-match-card{display:grid;gap:8px;padding:11px;border:1px solid #385477;border-radius:10px;background:linear-gradient(145deg,#142442,#101b32)}
+#ov.mi-liga .ml-match-card.is-played{border-color:#397e65}
+#ov.mi-liga .ml-match-meta{display:flex;justify-content:space-between;gap:8px;color:#bdcce4;font-size:10px;font-weight:850;letter-spacing:.06em}
+#ov.mi-liga .ml-status{color:#ffd166}
+#ov.mi-liga .ml-status.played{color:#7ee2b4}
+#ov.mi-liga .ml-status.postponed{color:#f3ae74}
+#ov.mi-liga .ml-match-card h4{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;color:#fff;font-size:13px}
+#ov.mi-liga .ml-match-card h4 strong{color:#ffe08b;font-size:18px;white-space:nowrap}
+#ov.mi-liga .ml-team-name{overflow-wrap:anywhere}
+#ov.mi-liga .ml-match-card>p{color:#bdcce4;font-size:11px}
+#ov.mi-liga .ml-match-actions{justify-content:flex-end}
+#ov.mi-liga .ml-match-actions button,.ml-kickoff-form button{font-size:10px}
+#ov.mi-liga .ml-kickoff-form{display:grid;grid-template-columns:1fr 1fr auto auto;align-items:end;gap:7px;padding:9px;border-radius:8px;background:#0d1930}
+#ov.mi-liga .ml-kickoff-form label{font-size:10px}
+#ov.mi-liga .ml-empty-state{justify-items:center;padding:30px;text-align:center}
+#ov.mi-liga .ml-empty-state>span{font-size:38px}
+#ov.mi-liga .ml-empty-state h3{color:#ffe08b}
+#ov.mi-liga .ml-empty-state p{max-width:480px}
+#ov.mi-liga .ml-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#ov.mi-liga .ml-result-form{display:grid;gap:12px}
+#ov.mi-liga .ml-score-input{display:flex;align-items:end;justify-content:center;gap:12px}
+#ov.mi-liga .ml-score-input label{width:min(42%,190px);text-align:center}
+#ov.mi-liga .ml-score-input input{text-align:center;font-size:22px!important;font-weight:900!important}
+#ov.mi-liga .ml-score-input>strong{padding-bottom:8px;color:#ffe08b;font-size:25px}
+#ov.mi-liga .ml-event-table{display:grid;gap:4px;overflow-x:auto}
+#ov.mi-liga .ml-event-head,.ml-event-row{display:grid;grid-template-columns:minmax(130px,1fr) 48px repeat(4,58px);align-items:center;gap:5px;min-width:460px}
+#ov.mi-liga .ml-event-head{padding:5px;color:#bdcce4;font-size:10px;font-weight:850;text-align:center}
+#ov.mi-liga .ml-event-head span:first-child{text-align:left}
+#ov.mi-liga .ml-event-row{padding:6px;border-radius:7px;background:#101e37}
+#ov.mi-liga .ml-event-row b{overflow:hidden;color:#fff;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+#ov.mi-liga .ml-event-row input[type="number"]{min-height:32px!important;padding:4px!important;text-align:center}
+#ov.mi-liga .ml-participated{display:grid;place-items:center}
+#ov.mi-liga .ml-scoring-rules{display:flex;flex-wrap:wrap;gap:8px}
+#ov.mi-liga .ml-scoring-rules b{padding:6px 9px;border:1px solid #607da8;border-radius:7px;background:#142442;color:#ffe08b;font-size:10px}
+#ov.mi-liga .ml-table-scroll{width:100%;overflow-x:auto}
+#ov.mi-liga .ml-standings{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+#ov.mi-liga .ml-standings th,#ov.mi-liga .ml-standings td{padding:8px 7px;border-bottom:1px solid #ffffff20;text-align:center}
+#ov.mi-liga .ml-standings thead th{color:#8dd8f5;font-size:10px}
+#ov.mi-liga .ml-standings tbody th{color:#fff;text-align:left}
+#ov.mi-liga .ml-standings tr.is-owner{background:#1a3b3b}
+#ov.mi-liga .ml-standings tr.is-owner th,#ov.mi-liga .ml-standings tr.is-owner td{color:#b4f4d5}
+#ov.mi-liga .ml-table-crest{display:inline-grid;width:24px;height:24px;margin-right:6px;place-items:center;border:1px solid var(--team-color);border-radius:50%;background:#10233b}
+#ov.mi-liga .ml-stat-rankings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#ov.mi-liga .ml-stat-rankings ol{display:grid;gap:7px;margin:0;padding-left:23px}
+#ov.mi-liga .ml-stat-rankings li{padding:6px;border-radius:7px;background:#101e37;color:#ffe08b}
+#ov.mi-liga .ml-stat-rankings li b,.ml-stat-rankings li span{display:block}
+#ov.mi-liga .ml-stat-rankings li b{color:#fff;font-size:12px}
+#ov.mi-liga .ml-stat-rankings li span{margin-top:3px;color:#bdcce4;font-size:11px}
+#ov.mi-liga .ml-discipline-list p{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff20}
+#ov.mi-liga .ml-discipline-list span{color:#bdcce4;font-size:11px}
+#ov.mi-liga .ml-featured-player{color:#ffe08b!important;font-size:16px!important;font-weight:850}
+#ov.mi-liga .ml-player-histories{display:grid;gap:6px}
+#ov.mi-liga .ml-player-histories details{padding:8px;border:1px solid #385477;border-radius:8px;background:#101e37}
+#ov.mi-liga .ml-player-histories summary{cursor:pointer;color:#ffe08b;font-size:12px;font-weight:800}
+#ov.mi-liga .ml-player-histories ul{display:grid;gap:4px;margin:8px 0 0;padding-left:20px}
+#ov.mi-liga .ml-player-histories li{color:#dce7fa;font-size:11px;line-height:1.45}
+#ov.mi-liga .ml-backup-card{justify-items:center;text-align:center}
+#ov.mi-liga .ml-backup-card>span{font-size:38px}
+#ov.mi-liga .ml-backup-card>p,.ml-danger-zone>p{max-width:620px}
+#ov.mi-liga .ml-import-label{display:grid;gap:7px;width:min(100%,420px);color:#ffe08b;font-size:13px;font-weight:800}
+#ov.mi-liga input[type="file"]{width:100%;padding:8px;border:1px dashed #6681ad;border-radius:8px;background:#0d1930;color:#fff}
+#ov.mi-liga .ml-danger-zone{border-color:#a34c5a}
+#ov.mi-liga .ml-danger-zone button{border-color:#d36b70;background:linear-gradient(145deg,#8b2f3d,#5c202e)}
+@media(max-width:700px){
+ #ov.mi-liga{gap:10px}
+ #ov.mi-liga .ml-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ov.mi-liga .ml-team-card,#ov.mi-liga .ml-next-match,#ov.mi-liga .ml-quick-links{grid-column:1/-1}
+ #ov.mi-liga .ml-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ov.mi-liga .ml-stat-rankings{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+ #ov.mi-liga .ml-header{align-items:flex-start}
+ #ov.mi-liga .ml-brand-icon{flex-basis:38px;width:38px;height:38px;font-size:20px}
+ #ov.mi-liga .ml-brand p{font-size:8px}
+ #ov.mi-liga .ml-brand small{max-width:180px;font-size:10px}
+ #ov.mi-liga .ml-back{max-width:104px;padding:7px;font-size:9px}
+ #ov.mi-liga .ml-nav{gap:4px}
+ #ov.mi-liga .ml-nav button{padding:6px 8px;font-size:11px}
+ #ov.mi-liga .ml-card{padding:10px}
+ #ov.mi-liga .ml-form-grid{grid-template-columns:1fr}
+ #ov.mi-liga .ml-form-actions{grid-column:auto}
+ #ov.mi-liga .ml-day-grid{grid-template-columns:1fr 1fr}
+ #ov.mi-liga .ml-kickoff-form{grid-template-columns:1fr 1fr}
+ #ov.mi-liga .ml-kickoff-form button{width:100%}
+ #ov.mi-liga .ml-match-card h4{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);font-size:11px}
+ #ov.mi-liga .ml-team-card{flex-wrap:wrap}
+ #ov.mi-liga .ml-team-card>button{width:100%}
+ #ov.mi-liga .ml-schedule-toolbar{justify-content:stretch}
+ #ov.mi-liga .ml-schedule-toolbar>span{flex:1 0 100%}
+ #ov.mi-liga .ml-schedule-toolbar button{flex:1;font-size:10px}
+ #ov.mi-liga .ml-row-actions{flex-wrap:wrap}
+ #ov.mi-liga .ml-row-actions button{padding:5px}
+}
+#ov.mi-liga .ml-menu{width:min(100%,1040px);margin:0 auto;border:1px solid #47658e;border-radius:11px;background:linear-gradient(145deg,#172b4b,#10203a);box-shadow:0 6px 16px #0003}
+#ov.mi-liga .ml-menu>summary,#ov.mi-liga .ml-nav-group>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
+#ov.mi-liga .ml-menu>summary::-webkit-details-marker,#ov.mi-liga .ml-nav-group>summary::-webkit-details-marker{display:none}
+#ov.mi-liga .ml-menu>summary::marker,#ov.mi-liga .ml-nav-group>summary::marker{content:""}
+#ov.mi-liga .ml-menu>summary{min-height:50px;padding:8px 12px}
+#ov.mi-liga .ml-menu>summary:focus-visible,#ov.mi-liga .ml-nav-group>summary:focus-visible{outline:3px solid #ffe08b;outline-offset:-3px}
+#ov.mi-liga .ml-menu-icon{display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border:1px solid #6681ad;border-radius:8px;background:#10213a;color:#8dd8f5}
+#ov.mi-liga .ml-menu-heading{display:grid;flex:1;gap:2px;min-width:0}
+#ov.mi-liga .ml-menu-heading b{color:#ffe08b;font-size:12px;letter-spacing:.08em}
+#ov.mi-liga .ml-menu-heading small{overflow:hidden;color:#d4def2;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+#ov.mi-liga .ml-menu-chevron{display:grid;flex:0 0 26px;width:26px;height:26px;place-items:center;border:1px solid #607da8;border-radius:50%;background:#10213a;color:#ffe08b}
+#ov.mi-liga .ml-menu-chevron::before{content:"+";font-size:19px;line-height:1}
+#ov.mi-liga .ml-menu[open]>summary .ml-menu-chevron::before,#ov.mi-liga .ml-nav-group[open]>summary .ml-menu-chevron::before{content:"−"}
+#ov.mi-liga .ml-nav{display:grid;gap:6px;width:auto;margin:0;padding:0 8px 8px;overflow:visible;border:0}
+#ov.mi-liga .ml-nav-group{min-width:0;border:1px solid #385477;border-radius:8px;background:#101e37}
+#ov.mi-liga .ml-nav-group>summary{min-height:42px;padding:6px 9px}
+#ov.mi-liga .ml-nav-group>summary>span:nth-child(2){display:grid;flex:1;gap:2px}
+#ov.mi-liga .ml-nav-group>summary b{color:#eaf1ff;font-size:11px;letter-spacing:.04em}
+#ov.mi-liga .ml-nav-group>summary small{color:#aebdd6;font-size:10px}
+#ov.mi-liga .ml-nav-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;padding:0 8px 8px}
+#ov.mi-liga .ml-nav-items button{display:flex;flex:initial;align-items:center;justify-content:flex-start;width:100%;min-height:38px;padding:7px 9px;text-align:left;font-size:11px}
+#ov.mi-liga .ml-nav-items button.active{border-color:#ffd166;background:linear-gradient(145deg,#385b83,#203c63);color:#ffe08b}
+@media(max-width:480px){
+ #ov.mi-liga .ml-nav{gap:5px;padding:0 6px 6px}
+ #ov.mi-liga .ml-nav-group>summary{min-height:40px;padding:5px 8px}
+ #ov.mi-liga .ml-nav-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 6px 6px}
+ #ov.mi-liga .ml-nav-items button{min-height:40px;padding:7px 8px;font-size:10px}
+}
