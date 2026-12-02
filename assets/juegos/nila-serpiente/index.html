@@ -3,43 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Nila de Eldoria</title>
-<link rel="stylesheet" href="css/estilos.css">
+<meta name="theme-color" content="#111a24">
+<title>Nila, serpiente de Eldoria</title>
+<link rel="stylesheet" href="css/estilos.css?v=13">
 </head>
 <body>
-  <h1>Nila, serpiente de Eldoria</h1>
-  <div id="marcador"></div>
-  <div class="selector" id="selector" aria-label="Niveles"></div>
-  <canvas id="lienzo" width="400" height="400" aria-label="Tablero del juego"></canvas>
-  <div id="mensaje"></div>
-  <div class="pad" id="pad" aria-label="Controles de dirección">
-    <span class="p-arr p-up" data-dir="arriba"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="p-arr p-der" data-dir="der"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="p-arr p-abajo" data-dir="abajo"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="p-arr p-izq" data-dir="izq"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <main class="game-shell">
+    <header class="game-header">
+      <div>
+        <p class="eyebrow">Aventura de Eldoria</p>
+        <h1>Nila, serpiente de Eldoria</h1>
+      </div>
+      <button id="menuBtn" aria-label="Abrir menú">MENÚ</button>
+    </header>
+    <section class="status-panel" aria-label="Estado de la región">
+      <div id="marcador" aria-live="polite"></div>
+    </section>
+    <div class="selector" id="selector" aria-label="Regiones"></div>
+    <div class="board-frame">
+      <canvas id="lienzo" width="400" height="400" aria-label="Tablero pixel art de Nila"></canvas>
+    </div>
+    <div id="mensaje" role="status" aria-live="polite"></div>
+    <div class="game-controls">
+      <button id="control-hint" class="control-hint" type="button">Toca y arrastra en cualquier parte para girar · Flechas o WASD</button>
+      <div class="actions">
+        <button id="pausa">Pausa</button>
+        <button id="sonido" aria-label="Activar o silenciar sonido">Sonido: sí</button>
+        <button id="guardar">Guardar</button>
+        <button id="logros">Logros</button>
+        <button id="dificultad">Normal</button>
+        <button id="reiniciar">Reiniciar región</button>
+        <button id="siguiente" hidden>Siguiente región</button>
+      </div>
+    </div>
+  </main>
+  <div id="joystick" class="joystick" hidden aria-hidden="true"><i id="joy-knob"></i></div>
+  <div id="pantalla-inicio" role="dialog" aria-modal="true" aria-labelledby="inicio-titulo">
+    <section class="inicio-caja">
+      <p class="eyebrow">Crónicas de Eldoria</p>
+      <canvas id="inicio-escena" width="640" height="360" role="img"
+        aria-label="Nila saluda frente al castillo de Eldoria"></canvas>
+      <h2 id="inicio-titulo">Nila y la aventura de Eldoria</h2>
+      <p>Acompaña a Nila, la serpiente guardiana, en un viaje lleno de magia, tesoros y misterios.</p>
+      <button id="inicio-entrar" aria-controls="inicio-acciones" aria-expanded="false">Toca para abrir el menú</button>
+      <div id="inicio-acciones" hidden>
+        <button id="inicio-jugar">Comenzar aventura</button>
+        <div class="inicio-menu">
+          <button id="inicio-mapa">Mapa de Eldoria</button>
+          <button id="inicio-opciones">Opciones</button>
+        </div>
+        <small>Tu progreso se guarda automáticamente</small>
+      </div>
+    </section>
   </div>
-  <div class="acciones">
-    <button id="pausa">⏸ Pausa</button>
-    <button id="sonido" aria-label="Sonido">🔊</button>
-    <button id="guardar">💾 Guardar</button>
-    <button id="logros" aria-label="Logros">🏆</button>
-    <button id="dificultad">Normal</button>
-    <button id="reiniciar">Reiniciar nivel</button>
-    <button id="siguiente" hidden>Siguiente nivel</button>
+  <div id="pantalla-carga" role="status" aria-live="polite" hidden>
+    <div class="carga-caja">
+      <canvas id="carga-escena" width="320" height="160" aria-hidden="true"></canvas>
+      <p class="eyebrow">Crónicas de Eldoria</p>
+      <h2 id="carga-titulo">Preparando Eldoria</h2>
+      <p id="carga-detalle">Cargando tu aventura...</p>
+      <div class="barra-carga" aria-hidden="true"><span></span></div>
+      <p class="carga-pista">La aventura está a punto de comenzar</p>
+    </div>
   </div>
-
-<button id="menuBtn" aria-label="Menú">☰</button>
   <div id="menu" hidden><div class="mcaja" id="mcont"></div></div>
   <div id="toast" hidden></div>
   <div id="historia" role="dialog" aria-modal="true" aria-labelledby="historia-titulo" hidden>
     <div class="historia-caja">
       <div id="historia-imagen"></div>
+      <p class="eyebrow">Crónicas de Eldoria</p>
       <h2 id="historia-titulo"></h2>
       <div id="historia-texto"></div>
       <button id="historia-boton"></button>
     </div>
   </div>
 
-<script src="js/juego.js"></script>
+<script src="js/pixel-art.js?v=13"></script>
+<script src="js/progresion.js?v=13"></script>
+<script src="js/juego.js?v=13"></script>
 </body>
 </html>
