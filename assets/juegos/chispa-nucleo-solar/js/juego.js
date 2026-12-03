@@ -1,23 +1,24 @@
   // ---------- 1. DATOS: LAS 10 REGIONES ----------
   // v = velocidad, g = segundos entre obstáculos, t = tipos de enemigos, h = tono del cielo, gr = gravedad
   const NIV = [
-    { n: "Calles Apagadas", v: 220, g: 2.2, t: ["pico"], h: 225, e: "Las farolas de Lumen se han apagado. Chispa sale de su taller con su cañón de luz.", r: "Salta los pinchos con el botón izquierdo." },
-    { n: "Mercado Oscuro", v: 235, g: 2.0, t: ["pico", "bicho"], h: 265, osc: 300, e: "Los puestos están vacíos y unos bichos de metal merodean entre las sombras.", r: "Dispara a los bichos con el botón derecho. Recoge el arma del suelo: cada región tiene la suya. Está oscuro: solo ves lo que queda cerca." },
-    { n: "Puente Roto", v: 245, g: 2.0, t: ["pico", "hueco", "bicho"], h: 195, viento: 1, e: "El puente sobre el río quedó partido en pedazos.", r: "Salta los huecos antes de caer. El viento acelera y frena el paso." },
-    { n: "Cielo de Drones", v: 255, g: 1.9, t: ["dron", "bicho", "pico"], h: 330, plat: 1, e: "Drones vigilantes patrullan a la altura de tu cabeza.", r: "Derríbalos, también en el aire. Aterriza sobre las plataformas flotantes." },
-    { n: "Almacén", v: 260, g: 1.9, t: ["caja", "pico", "bicho", "dron"], h: 28, e: "Cajas apiladas bloquean el paso.", r: "Las cajas se rompen con 2 disparos, o sáltalas." },
-    { n: "Luna de Neón", v: 290, g: 1.9, gr: 1150, t: ["bicho", "dron", "hueco", "caja"], h: 285, e: "Una anomalía debilita la gravedad: cada salto es larguísimo.", r: "Controla tus saltos con poca gravedad." },
-    { n: "Torres de Vigilancia", v: 270, g: 1.8, t: ["torreta", "pico", "dron"], h: 160, osc: 230, e: "Las torretas disparan a ras del suelo.", r: "Salta sus disparos o destrúyelas. De noche, solo ves cerca." },
-    { n: "Fábrica", v: 290, g: 1.7, t: ["caja", "torreta", "bicho", "hueco"], h: 18, lava: 1, e: "Las máquinas trabajan sin descanso y el ritmo se acelera.", r: "Combina saltos y disparos sin parar. Los charcos de lava queman." },
-    { n: "Zona Roja", v: 315, g: 1.55, t: ["pico", "hueco", "bicho", "dron", "caja", "torreta"], h: 0, viento: 1, lava: 1, e: "Todo el peligro de la ciudad junto, bajo un cielo rojo.", r: "Viento y lava a la vez. ¡Aguanta hasta la bandera!" },
-    { n: "Núcleo Solar", v: 260, g: 1.7, jefe: true, t: ["dron", "bicho", "hueco"], h: 45, plat: 1, lava: 1, e: "En la cima de la torre, el Gran Apagón custodia el Núcleo Solar.", r: "Derrota al jefe. Esquiva sus disparos bajos y altos. Hay plataformas y lava en el camino." }
+    { n: "Calles Apagadas", v: 220, g: 2.2, t: ["pico", "barrera", "mina"], h: 225, e: "Las farolas de Lumen se han apagado. Chispa sale de su taller con su cañón de luz.", r: "Salta los pinchos y barreras; también puedes disparar a las minas." },
+    { n: "Mercado Oscuro", v: 235, g: 2.0, t: ["pico", "bicho", "laser", "mina"], h: 265, osc: 300, e: "Los puestos están vacíos y unos bichos de metal merodean entre las sombras.", r: "Dispara a los bichos y minas. Agáchate bajo los láseres. En la oscuridad solo ves cerca." },
+    { n: "Puente Roto", v: 245, g: 2.0, t: ["pico", "hueco", "bicho", "barrera"], h: 195, viento: 1, e: "El puente sobre el río quedó partido en pedazos.", r: "Salta los huecos y las barreras. El viento acelera y frena el paso." },
+    { n: "Cielo de Drones", v: 255, g: 1.9, t: ["dron", "bicho", "pico", "portal"], h: 330, plat: 1, e: "Drones vigilantes patrullan a la altura de tu cabeza.", r: "Derriba los drones y evita los campos aéreos. Usa las plataformas flotantes." },
+    { n: "Almacén", v: 260, g: 1.9, t: ["caja", "pico", "bicho", "dron", "sierra"], h: 28, e: "Cajas apiladas bloquean el paso.", r: "Rompe las cajas con 2 disparos o sáltalas. Esquiva las sierras móviles." },
+    { n: "Luna de Neón", v: 290, g: 1.9, gr: 1150, t: ["bicho", "dron", "hueco", "caja", "portal"], h: 285, e: "Una anomalía debilita la gravedad: cada salto es larguísimo.", r: "Controla tus saltos con poca gravedad y evita los campos aéreos." },
+    { n: "Torres de Vigilancia", v: 270, g: 1.8, t: ["torreta", "pico", "dron", "laser"], h: 160, osc: 230, e: "Las torretas disparan a ras del suelo.", r: "Salta los disparos, destruye las torretas y agáchate bajo los láseres." },
+    { n: "Fábrica", v: 290, g: 1.7, t: ["caja", "torreta", "bicho", "hueco", "sierra"], h: 18, lava: 1, e: "Las máquinas trabajan sin descanso y el ritmo se acelera.", r: "Combina saltos y disparos; esquiva las sierras y los charcos de lava." },
+    { n: "Zona Roja", v: 315, g: 1.55, t: ["pico", "hueco", "bicho", "dron", "caja", "torreta", "laser", "sierra"], h: 0, viento: 1, lava: 1, e: "Todo el peligro de la ciudad junto, bajo un cielo rojo.", r: "Viento, lava, láseres y sierras. ¡Aguanta hasta la bandera!" },
+    { n: "Núcleo Solar", v: 260, g: 1.7, jefe: true, t: ["dron", "bicho", "hueco", "portal", "mina"], h: 45, plat: 1, lava: 1, e: "En la cima de la torre, el Gran Apagón custodia el Núcleo Solar.", r: "Evita los campos aéreos y derrota al jefe. Hay plataformas y lava en el camino." }
   ];
   const DIF = [{ n: "Fácil", l: 5, v: 0.88 }, { n: "Normal", l: 3, v: 1 }, { n: "Difícil", l: 2, v: 1.15 }];
   const INTRO = [
     "En la ciudad de Lumen, las luces nunca se apagaban… hasta la noche del Gran Apagón.",
     "Una máquina oscura robó el Núcleo Solar, el corazón de energía que iluminaba cada calle. Sin él, los drones patrullan y los bichos de metal reinan en las sombras.",
     "Chispa, un pequeño robot reparador con un cañón de luz, decidió recuperarlo. Tendrá que cruzar diez regiones hasta la cima de la torre.",
-    "Botón izquierdo: saltar (dos toques: doble salto; mantenlo presionado: correr). Botón derecho: disparar. Desliza hacia abajo sobre DISPARAR (o usa ↓ / S) para agacharte. En cada región hay una bifurcación: ruta alta con premios, ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y corre a la bandera. ¡Buena suerte!"
+    "Botón izquierdo: saltar (dos toques: doble salto; mantenlo presionado: correr). Botón derecho: disparar. Desliza hacia abajo sobre DISPARAR (o usa ↓ / S) para agacharte. En cada región hay una bifurcación: ruta alta con premios, ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y corre a la bandera. ¡Buena suerte!",
+    "Cae sobre bichos, drones y torretas para derrotarlos y rebotar. Los saltos no dañan a los jefes ni destruyen los obstáculos."
   ];
   const FINAL = [
     "Chispa esquivó el último disparo y apuntó con todo su cañón. El Gran Apagón estalló en mil chispas.",
@@ -38,9 +39,26 @@
   };
 
   // ---------- 2. PROGRESO GUARDADO ----------
-  let S = { des: 1, est: {}, log: [], armas: [], orbes: 0, mej: [0, 0, 0], skins: [0], skin: 0, mus: true, dif: 1, son: true, vib: true, niv: 1, intro: 0, kills: 0, coins: 0, jumps: 0 };
-  try { Object.assign(S, JSON.parse(localStorage.getItem("chispa") || "{}")); } catch (e) {}
+  let S = { des: 1, est: {}, log: [], armas: [], orbes: 0, mej: [0, 0, 0], skins: [0], skin: 0, mus: true, dif: 1, son: true, vib: true, niv: 1, intro: 0, kills: 0, coins: 0, jumps: 0,
+    secretos: [], misiones: [], companero: 0, ctlTam: 2, ctlPos: 2,
+    jefesVencidos: [], accesorio: 0, estela: 0, recordSupervivencia: 0 };
+  try {
+    const previo = JSON.parse(localStorage.getItem("chispa") || "{}");
+    Object.assign(S, previo);
+    if (previo && !Object.prototype.hasOwnProperty.call(previo, "jefesVencidos")) {
+      S.jefesVencidos = NIV.map((_, i) => i + 1).filter(n => n < S.des || (n === 10 && Array.isArray(S.log) && S.log.includes("heroe")));
+    }
+  } catch (e) {}
   S.armas = (S.armas || []).filter(x => typeof x === "number");
+  S.secretos = Array.isArray(S.secretos) ? [...new Set(S.secretos.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
+  S.misiones = Array.isArray(S.misiones) ? [...new Set(S.misiones.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
+  S.jefesVencidos = Array.isArray(S.jefesVencidos) ? [...new Set(S.jefesVencidos.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
+  if (!Number.isInteger(S.accesorio) || S.accesorio < 0 || S.accesorio > 3) S.accesorio = 0;
+  if (!Number.isInteger(S.estela) || S.estela < 0 || S.estela > 3) S.estela = 0;
+  if (!Number.isFinite(S.recordSupervivencia) || S.recordSupervivencia < 0) S.recordSupervivencia = 0;
+  if (!Number.isInteger(S.companero) || S.companero < 0 || S.companero > 2) S.companero = 0;
+  if (!Number.isInteger(S.ctlTam) || S.ctlTam < 0 || S.ctlTam > 2) S.ctlTam = 2;
+  if (!Number.isInteger(S.ctlPos) || S.ctlPos < 0 || S.ctlPos > 2) S.ctlPos = 2;
   function guardar() {
     try { localStorage.setItem("chispa", JSON.stringify(S)); return localStorage.getItem("chispa") !== null; }
     catch (e) { return false; }
@@ -84,16 +102,75 @@
   let flash = 0, sac = 0, congelar = 0, mt = 0, mp = 0;                                    // golpes visuales y música   // arma actual, munición y armas tiradas en el suelo
   let saltos = 0, sp = 0, disp = false, cd = 0, inv = 0, vidas = 3, obs = [], bal = [], balE = [], mon = [], part = [], prox = 0;
   let kills = 0, monSp = 0, monTom = 0, dano = false, jefe = null, bandera = null, sost = false, holdT = 0, corre = false;
+  let combo = 0, orbesRecogidos = 0, especialUsada = false, reparacion = null, secreto = null, secretoCreado = false, tutorial = -1;
+  let bolsaObstaculos = [], ultimoObstaculo = null;
+  let supervivencia = false, poderJefe = 0, poderTiempo = 0, escudoJefe = false;
+  let evento = null, proximoEvento = 18, eventosHechos = 0;
 
-  function empezar(n) {
-    nivel = n; cfg = NIV[n - 1];
+  const HISTORIA_SECRETA = [
+    "Las primeras farolas de Lumen fueron construidas por robots reparadores.",
+    "El mercado compartía la energía solar con todos sus puestos.",
+    "El puente llevaba suministros a los barrios alejados de la torre.",
+    "Los drones fueron creados para repartir luz, no para vigilar.",
+    "En el almacén todavía hay piezas del primer generador de Lumen.",
+    "La Luna de Neón refleja la energía que escapa del Núcleo Solar.",
+    "Las torres avisaban de tormentas antes de quedar bajo control del Apagón.",
+    "La fábrica producía baterías para iluminar la ciudad de noche.",
+    "La Zona Roja fue el último barrio en quedarse sin energía.",
+    "El Núcleo Solar conserva una chispa de cada luz que encendió."
+  ];
+  const COMPANEROS = [
+    { n: "Ninguno", desc: "Sin habilidad", requiere: 0 },
+    { n: "Imán", desc: "Atrae orbes cercanos", requiere: 3 },
+    { n: "Escudín", desc: "Bloquea un golpe por intento", requiere: 6 }
+  ];
+  const PODERES_JEFE = [
+    "Escudo del Farolero", "Imán de la Reina", "Salto del Guardián", "Ráfaga del Dron",
+    "Fuerza del Montacargas", "Gravedad Lunar", "Campo de la Torreta", "Prensa de choque",
+    "Tiempo del Ojo", "Luz del Núcleo"
+  ];
+  const EFECTOS_JEFE = [
+    "bloquea un golpe", "atrae orbes", "salta más alto", "dispara más rápido",
+    "aumenta el daño", "reduce la gravedad", "elimina proyectiles cercanos", "destruye enemigos cercanos",
+    "ralentiza el avance", "evita el daño"
+  ];
+  const ACCESORIOS = ["Ninguno", "Antena estrella", "Visor neón", "Corona solar"];
+  const ESTELAS = ["Ninguna", "Cian", "Rosa", "Dorada"];
+  const HISTORIA_AMBIENTE = [
+    "RED DE FAROLAS: SIN ENERGÍA", "MERCADO: COMPARTIR ES LUZ",
+    "PUENTE: SUMINISTROS PARA TODOS", "DRONES: ENTREGA DE LUZ",
+    "ALMACÉN: GENERADOR ORIGINAL", "LUNA: REFLEJO DEL NÚCLEO",
+    "TORRES: ALERTA DE TORMENTA", "FÁBRICA: BATERÍAS SOLARES",
+    "ZONA ROJA: ÚLTIMA LUZ", "NÚCLEO: ENERGÍA DE LUMEN"
+  ];
+  const misionTexto = n => n % 2 ? "Completa la región disparando solo el cañón básico." : "Completa la región recogiendo al menos 12 orbes.";
+  function aplicarControles() {
+    const estilo = document.documentElement.style;
+    estilo.setProperty("--ctl-tam", ["60%", "80%", "100%"][S.ctlTam]);
+    estilo.setProperty("--ctl-pos", ["start", "center", "end"][S.ctlPos]);
+  }
+
+  function empezar(n, modoSupervivencia = false) {
+    supervivencia = modoSupervivencia;
+    nivel = n; cfg = supervivencia ? { ...NIV[n - 1], t: ["pico", "barrera", "mina", "bicho", "dron", "caja", "torreta", "laser", "sierra", "portal", "hueco"] } : NIV[n - 1];
     const d = DIF[S.dif];
-    vel = cfg.v * d.v; meta = cfg.v * (48 + 4 * n);        // el doble de largo que antes vidas = d.l + S.mej[0];
+    vel = cfg.v * d.v; meta = cfg.v * (48 + 4 * n); vidas = d.l + S.mej[0];
     dist = 0; tt = 0; py = SUELO - PH; vy = 0; enS = true; saltos = 0; sp = 0; cd = 0; inv = 0; arma = null; mun = 0; armas = []; proxArma = vel * 6;
     ef = { e: false, i: 0, l: 0, s: 0 }; poderes = []; proxPoder = vel * 12; agacha = false; flash = 0; sac = 0; congelar = 0; plats = []; proxPl = vel * 3; miniHecho = false; forkHecho = false; forkHasta = 0; cartel = null;
     obs = []; bal = []; balE = []; mon = []; part = []; prox = vel * 1.5;
     kills = 0; monSp = 0; monTom = 0; dano = false; jefe = null; bandera = null; holdT = 0; corre = false;
-    S.niv = n; modo = "jugando"; $("menu").hidden = true;
+    combo = 0; orbesRecogidos = 0; especialUsada = false; reparacion = null; secreto = null; secretoCreado = false; tutorial = -1;
+    bolsaObstaculos = []; ultimoObstaculo = null;
+    evento = null; proximoEvento = 18; eventosHechos = 0;
+    const anterior = n === 1 ? 10 : n - 1;
+    poderJefe = !supervivencia && S.jefesVencidos.includes(anterior) ? anterior : 0;
+    poderTiempo = poderJefe ? 20 : 0; escudoJefe = poderJefe === 1;
+    if (supervivencia) { meta = Infinity; miniHecho = true; forkHecho = true; secretoCreado = true; }
+    sost = false; disp = false; agacha = false;
+    if (S.companero === 2 && S.secretos.length >= COMPANEROS[2].requiere) ef.e = true;
+    if (!supervivencia) S.niv = n;
+    modo = "jugando"; $("menu").hidden = true;
+    if (poderJefe) toast("⚡ " + PODERES_JEFE[poderJefe - 1] + " · 20 segundos");
   }
 
   const rc = (ax, ay, aw, ah, bx, by, bw, bh) => ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
@@ -102,28 +179,61 @@
       part.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 0.45, c }); }
   }
 
-  function aparecer(dx) {                         // crea un enemigo u obstáculo al borde derecho
-    const t = cfg.t[Math.random() * cfg.t.length | 0], r = Math.random, x = W + 40 + (dx || 0);
+  function elegirObstaculo() {
+    if (!bolsaObstaculos.length) {
+      bolsaObstaculos = cfg.t.slice();
+      for (let i = bolsaObstaculos.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bolsaObstaculos[i], bolsaObstaculos[j]] = [bolsaObstaculos[j], bolsaObstaculos[i]];
+      }
+      const ultimo = bolsaObstaculos.length - 1;
+      if (ultimo > 0 && bolsaObstaculos[ultimo] === ultimoObstaculo) {
+        [bolsaObstaculos[0], bolsaObstaculos[ultimo]] = [bolsaObstaculos[ultimo], bolsaObstaculos[0]];
+      }
+    }
+    ultimoObstaculo = bolsaObstaculos.pop();
+    return ultimoObstaculo;
+  }
+
+  function aparecer(dx, tipo) {
+    const t = tipo || elegirObstaculo(), r = Math.random, x = W + 40 + (dx || 0);
     const o = { t, x, hp: 1, vx: 0, cd: 0.5 + r(), ph: r() * 6 };
     if (t === "pico") Object.assign(o, { y: SUELO - 24, w: 28, h: 24, hp: 99 });
     else if (t === "bicho") Object.assign(o, { y: SUELO - 22, w: 28, h: 22, vx: 20 + r() * 110, hop: r() < 0.35, base: SUELO - 22, t2: 0.5 + r(), vy2: 0 });
     else if (t === "dron") Object.assign(o, { y: SUELO - 130 + r() * 85, w: 34, h: 20, amp: 20 + r() * 55, fr: 2 + r() * 3, pica: r() < 0.3 });
     else if (t === "caja") Object.assign(o, { y: SUELO - 44, w: 30, h: 44, hp: 2 });
     else if (t === "torreta") Object.assign(o, { y: SUELO - 30, w: 28, h: 30, hp: 3 });
-    else Object.assign(o, { y: SUELO, w: 110, h: 0, hp: 99, lava: !!cfg.lava });   // hueco en el suelo
+    else if (t === "barrera") Object.assign(o, { y: SUELO - 34, w: 38, h: 34, hp: 99 });
+    else if (t === "mina") Object.assign(o, { y: SUELO - 22, w: 30, h: 22, hp: 2 });
+    else if (t === "laser") Object.assign(o, { y: SUELO - 31, w: 65, h: 12, hp: 99 });
+    else if (t === "sierra") Object.assign(o, { y: SUELO - 34, w: 34, h: 34, hp: 99, vx: 25 });
+    else if (t === "portal") Object.assign(o, { y: SUELO - 112, w: 42, h: 48, hp: 99 });
+    else if (t === "hueco") Object.assign(o, { y: SUELO, w: 110, h: 0, hp: 99, lava: !!cfg.lava });
+    else throw new Error("Obstáculo desconocido: " + t);
+    if ((t === "bicho" || t === "dron") && r() < 0.3) o.absorbe = true;
     obs.push(o);
     if (r() < 0.5) { mon.push({ x: x + 170, y: SUELO - 130 + r() * 90 }); monSp++; }
+    return o;
   }
 
   function golpe() {
-    if (inv > 0 || ef.s > 0) return;
+    if (inv > 0 || ef.s > 0 || (poderJefe === 10 && poderTiempo > 0)) return;
+    if (escudoJefe && poderTiempo > 0) { escudoJefe = false; inv = 1; son("poder"); toast("🛡️ El escudo del Farolero te protegió"); return; }
     if (ef.e) { ef.e = false; inv = 1; flash = 0.15; son("poder"); toast("🛡️ ¡El escudo te protegió!"); return; }
-    vidas--; inv = 1.3; dano = true; flash = 0.3; sac = 0.3; son("dano");
+    vidas--; combo = 0; inv = 1.3; dano = true; flash = 0.3; sac = 0.3; son("dano");
     if (vidas <= 0) fin(false);
   }
 
   function fin(gana) {
     modo = "fin"; let e = 0;
+    if (supervivencia) {
+      const tiempo = Math.floor(tt);
+      S.recordSupervivencia = Math.max(S.recordSupervivencia, tiempo);
+      son("perder");
+      if (!guardar()) toast("No se pudo guardar el récord");
+      setTimeout(() => { modo = "menu"; vista("supervivenciafin", { tiempo }); }, 700);
+      return;
+    }
     if (gana) {
       e = 1 + (dano ? 0 : 1) + (monSp === 0 || monTom / monSp >= 0.7 ? 1 : 0);
       S.est[nivel] = Math.max(S.est[nivel] || 0, e);
@@ -132,9 +242,13 @@
       if (!dano) logro("intocable");
       if (e === 3) logro("perfecta");
       if (nivel === 10) logro("heroe");
+      if (!S.misiones.includes(nivel) && (nivel % 2 ? !especialUsada : orbesRecogidos >= 12)) {
+        S.misiones.push(nivel); S.orbes += 15;
+        toast("🎯 Misión completada: +15 orbes");
+      }
       son("nivel");
     } else son("perder");
-    guardar();
+    if (!guardar()) toast("No se pudo guardar el progreso en este navegador");
     setTimeout(() => { modo = "menu"; vista(gana && nivel === 10 ? "final" : "res", { gana, e }); }, 700);
   }
 
@@ -152,12 +266,15 @@
     { n: "Cañón Solar", ic: "☀️", mun: 12, cd: 0.5, f: (x, y) => [{ x, y, vx: 480, dm: 3, per: 1, hit: new Set(), w: 46, h: 30, c: "#ffd740" }] }
   ];
   function disparar() {
-    const x = px + PW + 8, y = py + 15;
+    const x = px + PW + 8, y = py + 15, primerDisparo = bal.length;
     if (!arma) { bal.push({ x, y, vx: 640, dm: 1 }); cd = 0.26 * (1 - 0.1 * S.mej[2]); }
     else {
+      especialUsada = true;
       arma.f(x, y).forEach(b => bal.push(b)); cd = arma.cd * (1 - 0.1 * S.mej[2]); mun--;
       if (mun <= 0) { arma = null; toast("Sin munición: vuelves al cañón básico"); }
     }
+    if (poderTiempo > 0 && poderJefe === 4) cd *= 0.6;
+    if (poderTiempo > 0 && poderJefe === 5) bal.slice(primerDisparo).forEach(b => { b.dm += 1; });
     son("disp");
   }
 
@@ -191,7 +308,7 @@
       };
       if (i % 2 === 0) tono(raiz * Math.pow(2, [0, 0, 3, 0, 5, 3, 7, 5][(i >> 1) % 8] / 12), 0.28, "triangle", 0.07);
       else if (Math.random() < 0.55) tono(raiz * 4 * Math.pow(2, PENT[Math.random() * PENT.length | 0] / 12), 0.15, "square", 0.025);
-      if (jefe && i % 4 === 0) tono(raiz * 0.5, 0.2, "sawtooth", 0.05);
+      if ((jefe || evento) && i % 4 === 0) tono(raiz * 0.5, 0.2, "sawtooth", 0.05);
     } catch (e) {}
   }
 
@@ -211,7 +328,12 @@
   function nuevoJefe(mini) {                    // mini = vigía de mitad de región: más pequeño y débil
     const d = JEFES[nivel - 1], k = mini ? 0.75 : 1, w = d.w * k, h = d.h * k;
     const hp = Math.round((mini ? d.hp * 0.4 + 2 : d.hp) * [0.8, 1, 1.25][S.dif]);
-    return { ...d, w, h, hp, hpMax: hp, mini, nom: mini ? "Vigía de " + cfg.n : d.n, x: W + 80, y: SUELO - h, cd: 2, n: 0, estado: "" };
+    return { ...d, w, h, hp, hpMax: hp, mini, fase: 1, nom: mini ? "Vigía de " + cfg.n : d.n, x: W + 80, y: SUELO - h, cd: 2, n: 0, estado: "" };
+  }
+  function puntoDebil(j) {
+    const [x, y] = ASPECTOS_JEFE[nivel - 1].ojo;
+    const cx = j.x + j.w * x / 100, cy = j.y + j.h * y / 100;
+    return { x: cx - 14, y: cy - 14, w: 28, h: 28, cx, cy };
   }
   function moverJefe(dt) {
     const j = jefe;
@@ -220,62 +342,92 @@
     if (j.pat === "tirador") {                                      // dispara bajo y alto, y suelta drones
       if (j.cd <= 0) {
         const alto = j.n++ % 2;
-        balE.push({ x: j.x, y: alto ? SUELO - 85 : SUELO - 12, vx: -(260 + nivel * 12) });
+        balE.push({ x: j.x, y: alto ? SUELO - 85 : SUELO - 12, vx: -(260 + nivel * 12) * (j.fase === 2 ? 1.15 : 1) });
         if (j.n % 4 === 0) obs.push({ t: "dron", x: W + 40, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 0 });
-        j.cd = (1.5 - nivel * 0.05) * (0.7 + Math.random() * 0.6);
+        j.cd = (1.5 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.75 : 1);
       }
     } else if (j.pat === "carga") {                                 // parpadea en rojo y embiste: ¡salta!
-      if (j.estado === "carga") { j.x -= 520 * dt; if (j.x < -j.w - 20) { j.estado = ""; j.x = W + 60; j.cd = 2 + Math.random() * 2; } }
+      if (j.estado === "carga") { j.x -= (j.fase === 2 ? 600 : 520) * dt; if (j.x < -j.w - 20) { j.estado = ""; j.x = W + 60; j.cd = j.fase === 2 ? 1.5 + Math.random() : 2 + Math.random() * 2; } }
       else if (j.cd <= 0 && j.x <= 505) j.estado = "carga";
     } else {                                                        // vuela y dispara apuntando a Chispa
       j.y = SUELO - 150 + Math.sin(tt * 1.3) * 45;
       if (j.cd <= 0) {
         const dx = j.x - px, dy = py + PH / 2 - (j.y + j.h / 2);
         balE.push({ x: j.x, y: j.y + j.h / 2, vx: -260, vy: dy / (dx / 260) });
-        j.cd = (1.3 - nivel * 0.05) * (0.7 + Math.random() * 0.6);
+        j.cd = (1.3 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.75 : 1);
       }
     }
   }
 
-  function matar(o) { o.dead = 1; kills++; S.kills++; if (S.kills === 50) logro("tirador"); chispas(o.x + o.w / 2, o.y + o.h / 2, "#ffb74d"); son("boom"); }
+  function matar(o) {
+    o.dead = 1; kills++; S.kills++;
+    if (o.t !== "caja" && o.t !== "mina") {
+      combo++;
+      if (combo % 5 === 0) { S.orbes += 3; toast("⚡ Combo x" + combo + ": +3 orbes"); }
+    }
+    if (S.kills === 50) logro("tirador");
+    chispas(o.x + o.w / 2, o.y + o.h / 2, "#ffb74d"); son("boom");
+  }
   function danar(o, dm) { if (o.hp > 50 || o.dead) return; o.hp -= dm; if (o.hp <= 0) matar(o); }
   function danarJefe(dm) {
     jefe.hp -= dm;
+    if (!jefe.mini && jefe.fase === 1 && jefe.hp > 0 && jefe.hp <= jefe.hpMax / 2) {
+      jefe.fase = 2; toast("⚠️ " + jefe.nom + " entra en fase 2");
+    }
     if (jefe.hp <= 0) {                         // al caer el enemigo final aparece la bandera
       chispas(jefe.x + jefe.w / 2, jefe.y + jefe.h / 2, "#ffd54f"); chispas(jefe.x + jefe.w / 2, jefe.y + jefe.h / 2, "#ff5252");
       const mini = jefe.mini; jefe = null; balE = []; son("boom"); congelar = 0.2; sac = 0.5;
       if (mini) {                               // mini jefe: premio de orbes, arma y objeto mágico
         S.orbes += 5; monTom += 5; armas.push({ x: W + 20, y: SUELO - 22 }); poderes.push({ x: W + 90, y: SUELO - 80, t: Math.random() * 4 | 0 });
         toast("¡Vigía derrotado! +5 orbes y botín 🎁");
-      } else { bandera = { x: W + 60 }; toast("¡Enemigo final derrotado! Corre a la bandera 🚩"); }
+      } else {
+        let guardado = true;
+        if (!supervivencia && !S.jefesVencidos.includes(nivel)) {
+          S.jefesVencidos.push(nivel);
+          guardado = guardar();
+        }
+        bandera = { x: W + 60 };
+        toast(guardado ? "¡Jefe derrotado! Poder desbloqueado: " + PODERES_JEFE[nivel - 1] + " 🚩" : "Jefe derrotado, pero no se pudo guardar el poder");
+      }
     }
   }
-  function explotar(x, y) {                     // explosión del cohete: daña todo lo cercano
+  function explotar(x, y, impactoJefe = false) {                     // explosión del cohete: daña todo lo cercano
     son("boom"); for (let i = 0; i < 3; i++) chispas(x, y, i ? "#ffb74d" : "#fff176");
     obs.forEach(o => { if (o.hp <= 50 && !o.dead && Math.hypot(o.x + o.w / 2 - x, o.y + o.h / 2 - y) < 80) danar(o, 4); });
-    if (jefe && jefe.hp > 0 && Math.hypot(jefe.x + jefe.w / 2 - x, jefe.y + jefe.h / 2 - y) < 120) danarJefe(4);
+    if (jefe && jefe.hp > 0) {
+      const punto = puntoDebil(jefe);
+      if (impactoJefe || Math.hypot(punto.cx - x, punto.cy - y) < 24) danarJefe(4);
+    }
   }
 
   // ---------- 5. CADA CUADRO DEL JUEGO ----------
   function act(dt) {
-    const g = cfg.gr || 1800;
+    const g = (cfg.gr || 1800) * (poderTiempo > 0 && poderJefe === 6 ? 0.65 : 1);
     if (congelar > 0) { congelar -= dt; return; }                 // pausa breve al derrotar al jefe
     ef.i -= dt; ef.l -= dt; ef.s -= dt;
-    if (S.mus && S.son) { mt += dt; if (mt >= Math.max(0.14, (0.26 - nivel * 0.012) * (jefe ? 0.8 : 1))) { mt = 0; nota(); } }
+    poderTiempo = Math.max(0, poderTiempo - dt);
+    if (S.mus && S.son) { mt += dt; if (mt >= Math.max(0.14, (0.26 - nivel * 0.012) * (jefe ? 0.7 : evento ? 0.8 : corre ? 0.9 : 1))) { mt = 0; nota(); } }
     holdT = sost ? holdT + dt : 0; corre = holdT > 0.3;          // mantener presionado el salto = correr
-    const V = vel * (corre ? 1.5 : 1) * (ef.l > 0 ? 0.6 : 1) * (cfg.viento ? 1 + 0.3 * Math.sin(tt * 0.9) : 1);   // el viento acelera y frena
+    const V = vel * (supervivencia ? 1 + Math.min(tt / 240, 0.7) : 1) * (corre ? 1.5 : 1) * (ef.l > 0 ? 0.6 : 1) *
+      (poderTiempo > 0 && poderJefe === 9 ? 0.8 : 1) * (evento && evento.tipo === "persecucion" ? 1.12 : 1) *
+      (evento && evento.tipo === "tormenta" ? 0.9 + 0.08 * Math.sin(tt * 2) : 1) *
+      (cfg.viento ? 1 + 0.3 * Math.sin(tt * 0.9) : 1);
     if (corre && enS && Math.random() < 0.6) part.push({ x: px + 4, y: py + PH - 2, vx: -80 - Math.random() * 60, vy: -20 - Math.random() * 30, v: 0.3, c: "#cfd8dc" });
     dist += V * dt; tt += dt; sp -= dt; cd -= dt; inv -= dt;
     const hueco = obs.some(o => o.t === "hueco" && !o.lava && px + 8 > o.x && px + PW - 8 < o.x + o.w);
     if (sp > 0 && (enS || saltos < 2)) {          // salto normal, o doble salto si ya estás en el aire
       const doble = !enS;
-      vy = doble ? -560 : -620; saltos = doble ? 2 : 1; enS = false; sp = 0; S.jumps++;
+      vy = (doble ? -560 : -620) * (poderTiempo > 0 && poderJefe === 3 ? 1.15 : 1); saltos = doble ? 2 : 1; enS = false; sp = 0;
+      if (tutorial < 0) S.jumps++;
       if (doble) chispas(px + PW / 2, py + PH, "#80deea");
       son(doble ? "doble" : "salto");
-      if (S.jumps === 150) logro("saltarin");
+      if (tutorial < 0 && S.jumps === 150) logro("saltarin");
+      if (tutorial === 0 && !doble) tutorial = 1;
+      else if (tutorial === 1 && doble) tutorial = 2;
     }
     const antes = py + PH;
     vy += g * dt; py += vy * dt;
+    const cayendo = vy > 0;
     const pl = vy >= 0 && plats.find(q => px + PW - 4 > q.x && px + 4 < q.x + q.w && antes <= q.y + 3 && py + PH >= q.y);
     if (pl) { py = pl.y - PH; vy = 0; enS = true; saltos = 0; if (pl.alta) logro("alta"); }          // aterriza sobre una plataforma
     else if (!hueco && py >= SUELO - PH && vy >= 0) { py = SUELO - PH; vy = 0; enS = true; saltos = 0; } else enS = false;
@@ -284,10 +436,54 @@
       py = SUELO - PH; vy = 0; golpe();
     }
     if (disp && cd <= 0 && bal.length < 16) disparar();
+    if (tutorial >= 0) {
+      if (tutorial === 2 && agacha && enS) tutorial = 3;
+      else if (tutorial === 3 && disp) { tutorial = -1; modo = "menu"; sost = false; disp = false; agacha = false; vista("tutorialfin"); }
+      bal.forEach(b => { b.x += b.vx * dt; b.y += (b.vy || 0) * dt; });
+      bal = bal.filter(b => b.x < W + 20);
+      return;
+    }
+    if (evento && tt >= evento.hasta) { evento = null; proximoEvento = tt + 18; }
+    if (!evento && !jefe && !bandera && tt >= proximoEvento) {
+      const tipos = ["apagon", "tormenta", "persecucion"];
+      const tipo = tipos[eventosHechos++ % tipos.length];
+      evento = { tipo, hasta: tt + 8 };
+      toast({ apagon: "⚠️ Apagón temporal", tormenta: "⚡ Tormenta eléctrica: velocidad variable", persecucion: "🚨 ¡Persecución! Aumenta la velocidad" }[tipo]);
+    }
+
+    if (!reparacion && dist >= meta * 0.13) {
+      const puente = nivel % 2 === 1;
+      const obstaculo = puente
+        ? { t: "hueco", x: W + 180, y: SUELO, w: 110, h: 0, hp: 99, vx: 0, lava: !!cfg.lava }
+        : { t: "pico", x: W + 180, y: SUELO - 24, w: 28, h: 24, hp: 99, vx: 0 };
+      obs.push(obstaculo);
+      reparacion = { x: W + 80, obstaculo, puente, hecha: false };
+    }
+    if (!secretoCreado && dist >= meta * 0.7) {
+      secretoCreado = true;
+      if (!S.secretos.includes(nivel)) {
+        plats.push({ x: W + 30, y: SUELO - 90, w: 120 });
+        secreto = { x: W + 90, y: SUELO - 115 };
+      }
+    }
 
     if (!jefe && !bandera && dist >= prox && dist < meta - 250) {
-      aparecer(); if (Math.random() < 0.25) aparecer(170);          // a veces vienen en pareja
-      prox = dist + (dist < forkHasta ? 1.4 : 1) * Math.max(vel * 0.9, vel * cfg.g * (0.55 + Math.random() * 1.0));   // separación muy variable
+      let pareja = false;
+      if (dist >= forkHasta) {
+        const primero = aparecer(), suelo = ["pico", "barrera", "caja", "mina"];
+        if (suelo.includes(primero.t) && Math.random() < 0.25) {
+          const opciones = cfg.t.filter(t => suelo.includes(t) && t !== primero.t);
+          if (opciones.length) {
+            const segundo = opciones[Math.floor(Math.random() * opciones.length)];
+            bolsaObstaculos = bolsaObstaculos.filter(t => t !== segundo);
+            ultimoObstaculo = segundo;
+            aparecer(170, segundo);
+            pareja = true;
+          }
+        }
+      }
+      const separacion = Math.max(vel * 0.9, vel * cfg.g * (0.55 + Math.random() * 1.0));
+      prox = dist + Math.max((dist < forkHasta ? 1.4 : 1) * separacion, pareja ? 170 + vel * 1.05 : 0);
     }
     if (dist >= proxPoder && (jefe || dist < meta - 250)) {          // objeto mágico flotando en el aire
       poderes.push({ x: W + 40, y: SUELO - 75 - Math.random() * 40, t: Math.random() * 4 | 0 });
@@ -297,7 +493,7 @@
       armas.push({ x: W + 40, y: SUELO - 22 });
       proxArma = dist + vel * (10 + Math.random() * 6);
     }
-    if (!jefe && !bandera && !miniHecho && dist >= meta * 0.5) { miniHecho = true; jefe = nuevoJefe(true); toast("🗣️ ¡Alto ahí, Chispa! Soy el " + jefe.nom); }
+    if (!jefe && !bandera && !miniHecho && dist >= meta * 0.5) { miniHecho = true; jefe = nuevoJefe(true); toast("🗣️ ¡Alto ahí, Chispa! Dispara al ojo del " + jefe.nom); }
     if (!jefe && !bandera && dist >= meta) { jefe = nuevoJefe(); toast("🗣️ " + jefe.nom + ": “" + DLG[nivel - 1] + "”"); }
 
     bal.forEach(b => {
@@ -305,7 +501,7 @@
         let t = null, bd = 1e9;
         for (const o of obs) if (o.hp <= 50 && o.x > b.x && o.x - b.x < bd) { bd = o.x - b.x; t = o; }
         if (jefe && jefe.x > b.x && jefe.x - b.x < bd) t = jefe;
-        if (t) b.vy = Math.max(-260, Math.min(260, (t.y + t.h / 2 - b.y) * 4));
+        if (t) b.vy = Math.max(-260, Math.min(260, ((t === jefe ? puntoDebil(jefe).cy : t.y + t.h / 2) - b.y) * 4));
       }
       if (b.life !== undefined) b.life -= dt;
       b.x += b.vx * dt; b.y += (b.vy || 0) * dt;
@@ -314,20 +510,30 @@
     armas.forEach(a => { a.x -= V * dt; }); armas = armas.filter(a => a.x > -40);
     poderes.forEach(a => { a.x -= V * dt; }); poderes = poderes.filter(a => a.x > -40);
     plats.forEach(q => { q.x -= V * dt; }); plats = plats.filter(q => q.x > -q.w - 40);
+    if (secreto) { secreto.x -= V * dt; if (secreto.x < -30) secreto = null; }
+    if (reparacion) {
+      reparacion.x -= V * dt;
+      if (!reparacion.hecha && reparacion.x <= px + PW + 20 && reparacion.x >= px - 35 && py + PH >= SUELO - 70) {
+        reparacion.hecha = true;
+        reparacion.obstaculo.dead = 1;
+        toast(reparacion.puente ? "🔧 ¡Puente reparado!" : "🔧 ¡Trampa desactivada!");
+      }
+    }
     if (cartel) { cartel.x -= V * dt; if (cartel.x < -80) cartel = null; }
     if (!forkHecho && !jefe && !bandera && dist >= meta * 0.25) {     // bifurcación: ruta alta con premios / ruta baja más segura
-      forkHecho = true; forkHasta = dist + 850; cartel = { x: W + 20 };
+      forkHecho = true; forkHasta = dist + 1550; cartel = { x: W + 20 };
       let x = W + 140;
       for (let i = 0; i < 5; i++) {
         const y = SUELO - 80 - (i % 2) * 16;
         plats.push({ x, y, w: 100, alta: 1 });
-        mon.push({ x: x + 30, y: y - 22 }, { x: x + 70, y: y - 22 }); monSp += 2;
+        mon.push({ x: x + 20, y: y - 22 }, { x: x + 50, y: y - 22 }, { x: x + 80, y: y - 22 }); monSp += 3;
         x += 160;
       }
       poderes.push({ x: x - 60, y: SUELO - 150, t: Math.random() * 4 | 0 });
       obs.push({ t: "dron", x: W + 380, y: SUELO - 130, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 1, amp: 25, fr: 2 },
-               { t: "dron", x: W + 640, y: SUELO - 140, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 3, amp: 25, fr: 2 });
-      toast("🔀 ¡Bifurcación! ⬆ Ruta alta: premios y drones · ⬇ Ruta baja: más segura");
+               { t: "dron", x: W + 640, y: SUELO - 140, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 3, amp: 25, fr: 2 },
+               { t: "dron", x: W + 800, y: SUELO - 125, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 4, amp: 20, fr: 2 });
+      toast("🔀 Ruta alta: más orbes y drones · Ruta baja: menos riesgo");
     }
     if (cfg.plat && !jefe && !bandera && dist >= proxPl && dist < meta - 200) {      // plataformas flotantes con orbes encima
       const w = 90 + Math.random() * 60, y = SUELO - 70 - Math.random() * 50;
@@ -336,6 +542,7 @@
     }
     balE.forEach(b => { b.x += b.vx * dt; b.y += (b.vy || 0) * dt; }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
     obs.forEach(o => {
+      o.xAnterior = o.x; o.yAnterior = o.y;
       o.x -= (V + o.vx) * dt;
       if (o.t === "dron") {                     // vuelo ondulante; algunos se lanzan en picada
         o.y += Math.sin(tt * (o.fr || 3) + o.ph) * (o.amp || 40) * dt;
@@ -354,12 +561,16 @@
     obs = obs.filter(o => o.x > -130);
     mon.forEach(m => {
       m.x -= V * dt;
-      if (ef.i > 0) {                           // imán: los orbes cercanos vuelan hacia Chispa
+      if (ef.i > 0 || (poderTiempo > 0 && poderJefe === 2) || (S.companero === 1 && S.secretos.length >= COMPANEROS[1].requiere)) {
         const dx = px + 13 - m.x, dy = py + 17 - m.y, d = Math.hypot(dx, dy);
         if (d < 220 && d > 1) { m.x += dx / d * 300 * dt; m.y += dy / d * 300 * dt; }
       }
     }); mon = mon.filter(m => m.x > -20);
     if (jefe) moverJefe(dt);
+    if (poderTiempo > 0 && poderJefe === 7) balE = balE.filter(b => Math.hypot(b.x - px, b.y - (py + PH / 2)) > 60);
+    if (poderTiempo > 0 && poderJefe === 8) obs.forEach(o => {
+      if (!o.dead && ["bicho", "dron", "torreta"].includes(o.t) && Math.hypot(o.x - px, o.y - py) < 55) matar(o);
+    });
     if (bandera) bandera.x -= V * dt;
     part.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.v -= dt; }); part = part.filter(p => p.v > 0);
 
@@ -373,15 +584,39 @@
           if (b.coh) explotar(b.x, b.y); else danar(o, b.dm);
         }
       }
-      if (jefe && jefe.hp > 0 && !b.dead && !(b.hit && b.hit.has(jefe)) &&
-          rc(b.x - bw / 2, b.y - bh / 2, bw, bh, jefe.x, jefe.y, jefe.w, jefe.h)) {
-        chispas(b.x, b.y, "#ff5252");
-        if (b.per) b.hit.add(jefe); else b.dead = 1;
-        if (b.coh) explotar(b.x, b.y); else danarJefe(b.dm);
+      if (jefe && jefe.hp > 0 && !b.dead && !(b.hit && b.hit.has(jefe))) {
+        const punto = puntoDebil(jefe);
+        if (rc(b.x - bw / 2, b.y - bh / 2, bw, bh, punto.x, punto.y, punto.w, punto.h)) {
+          chispas(b.x, b.y, "#ff5252");
+          if (b.per) b.hit.add(jefe); else b.dead = 1;
+          if (b.coh) explotar(b.x, b.y, true); else danarJefe(b.dm);
+        } else if (rc(b.x - bw / 2, b.y - bh / 2, bw, bh, jefe.x, jefe.y, jefe.w, jefe.h) &&
+                   (b.y + bh / 2 < punto.y || b.y - bh / 2 > punto.y + punto.h)) {
+          if (!b.per) b.dead = 1;
+          chispas(b.x, b.y, "#91a4b8");
+        }
       }
     }
     if (modo !== "jugando") return;
     bal = bal.filter(b => !b.dead); obs = obs.filter(o => !o.dead);
+
+    if (cayendo) {
+      let pisado = null, primerContacto = Infinity;
+      for (const o of obs) {
+        if (!["bicho", "dron", "torreta"].includes(o.t)) continue;
+        const x0 = o.xAnterior ?? o.x, y0 = o.yAnterior ?? o.y;
+        const avance = py + PH - antes - (o.y - y0);
+        if (antes > y0 || avance <= 0 || antes + avance < y0) continue;
+        const contacto = (y0 - antes) / avance, xContacto = x0 + (o.x - x0) * contacto;
+        if (contacto < primerContacto && px + PW - 4 > xContacto + 3 && px + 4 < xContacto + o.w - 3) {
+          pisado = o; primerContacto = contacto;
+        }
+      }
+      if (pisado) {
+        matar(pisado); obs = obs.filter(o => !o.dead);
+        py = pisado.y - PH; vy = -420; enS = false; saltos = 1;
+      }
+    }
 
     const P = agacha && enS ? [px + 4, py + PH - 16, PW - 8, 14] : [px + 4, py + 4, PW - 8, PH - 6];   // agachada = más pequeña  // daños al jugador
     for (const o of obs) if (o.t !== "hueco" && rc(...P, o.x + 3, o.y + 3, o.w - 6, o.h - 3)) golpe();
@@ -389,9 +624,13 @@
     for (const b of balE) if (rc(...P, b.x - 5, b.y - 5, 10, 10)) { b.x = -99; golpe(); }
     if (jefe && rc(...P, jefe.x, jefe.y, jefe.w, jefe.h)) golpe();
     mon = mon.filter(m => {
-      if (rc(...P, m.x - 8, m.y - 8, 16, 16)) { monTom++; S.coins++; S.orbes++; if (S.coins === 40) logro("monedas"); son("moneda"); chispas(m.x, m.y, "#ffd54f"); return false; }
+      if (rc(...P, m.x - 8, m.y - 8, 16, 16)) { monTom++; orbesRecogidos++; S.coins++; S.orbes++; if (S.coins === 40) logro("monedas"); son("moneda"); chispas(m.x, m.y, "#ffd54f"); return false; }
       return true;
     });
+    if (secreto && rc(...P, secreto.x - 12, secreto.y - 12, 24, 24)) {
+      S.secretos.push(nivel); secreto = null;
+      toast(guardar() ? "📜 Pieza de historia encontrada. Consúltala en Secretos." : "Pieza encontrada, pero no se pudo guardar el progreso");
+    }
     poderes = poderes.filter(a => {             // recoger un objeto mágico
       if (!rc(...P, a.x - 14, a.y - 14, 28, 28)) return true;
       son("moneda"); chispas(a.x, a.y, "#ffffff");
@@ -416,7 +655,16 @@
     for (let x = 0; x <= W; x += 16) ctx.lineTo(x, base + Math.sin((x + dist * f) / 70) * amp * 0.5 + Math.sin((x + dist * f) / 31) * amp * 0.25);
     ctx.lineTo(W, H); ctx.fill();
   }
-  function tramo(a, b) { ctx.fillStyle = "#262a3d"; ctx.fillRect(a, SUELO, b - a, H - SUELO); ctx.fillStyle = "#4d5a8a"; ctx.fillRect(a, SUELO, b - a, 4); }
+  function tramo(a, b) {
+    ctx.fillStyle = "#101523"; ctx.fillRect(a, SUELO, b - a, H - SUELO);
+    ctx.fillStyle = "#26384d"; ctx.fillRect(a, SUELO + 4, b - a, 9);
+    ctx.fillStyle = "#42e8ef"; ctx.fillRect(a, SUELO, b - a, 3);
+    ctx.fillStyle = "rgba(255,73,186,.32)"; ctx.fillRect(a, SUELO + 14, b - a, 2);
+    for (let x = Math.max(a, ((-dist * 0.65 % 48) + 48) % 48); x < Math.min(b, W); x += 48) {
+      ctx.fillStyle = "#33445b"; ctx.fillRect(x, SUELO + 25, 23, 2);
+      ctx.fillStyle = "rgba(63,230,255,.25)"; ctx.fillRect(x + 5, SUELO + 37, 10, 2);
+    }
+  }
 
   const hr = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };   // azar fijo
   function cielo() {
@@ -445,13 +693,115 @@
     }
   }
 
+  function ciudadNeon() {
+    const luces = ["#54f4ff", "#ff52c8", "#ffcf63"];
+    const base = SUELO - 12;
+    for (let i = -1; i < 13; i++) {
+      const x = ((i * 74 - dist * 0.28) % 962 + 962) % 962 - 100;
+      const w = 48 + hr(i + nivel * 41) * 18, h = (70 + hr(i + nivel * 23) * 90) * Math.min(1.7, H / 320);
+      const color = luces[(i + 15 + nivel) % luces.length];
+      ctx.fillStyle = "#111426"; ctx.fillRect(x, base - h, w, h);
+      ctx.fillStyle = "#1e2940"; ctx.fillRect(x + 3, base - h + 4, w - 6, h - 4);
+      ctx.fillStyle = color; ctx.globalAlpha = 0.7;
+      ctx.fillRect(x + 2, base - h, w - 4, 2);
+      ctx.fillRect(x + w - 5, base - h + 6, 2, h - 8);
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 3; col++) {
+          if (hr(i * 19 + row * 3 + col + nivel) > 0.42) ctx.fillRect(x + 8 + col * 11, base - h + 12 + row * 15, 5, 6);
+        }
+      }
+      if (x < px + 100 && x + w > px - 50) {
+        ctx.fillStyle = "#b5faff"; ctx.fillRect(x + 8, base - 12, 4 + 22 * Math.abs(Math.sin(tt * 4)), 3);
+      }
+      ctx.globalAlpha = 1;
+      if ((i + nivel) % 3 === 0) {
+        const anuncio = Math.floor((i + 15 + nivel) / 3) % 3, brillo = luces[anuncio];
+        ctx.fillStyle = "#0b1021"; ctx.fillRect(x + 5, base - h + 40, w - 10, 18);
+        if (Math.sin(tt * 3 + i * 7) > -0.75) {
+          ctx.strokeStyle = brillo; ctx.lineWidth = 1; ctx.strokeRect(x + 5, base - h + 40, w - 10, 18);
+          ctx.fillStyle = brillo; ctx.font = "bold 8px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(["LUMEN", "N·07", "SOLAR"][anuncio], x + w / 2, base - h + 49);
+        }
+      }
+    }
+    ctx.strokeStyle = "rgba(89,242,255,.25)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, SUELO - 40); ctx.lineTo(W, SUELO - 70); ctx.stroke();
+    const tren = W + 160 - (tt * 75 % (W + 320));
+    ctx.fillStyle = "#263c58"; ctx.fillRect(tren, SUELO - 89, 90, 12);
+    ctx.fillStyle = "#63eaf4"; for (let i = 0; i < 6; i++) ctx.fillRect(tren + 5 + i * 14, SUELO - 86, 8, 4);
+    ctx.fillStyle = "rgba(6,23,39,.8)"; ctx.fillRect(210, SUELO - 66, 220, 16);
+    ctx.fillStyle = "#73e7ed"; ctx.font = "bold 8px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(HISTORIA_AMBIENTE[nivel - 1], 320, SUELO - 58);
+  }
+
+  const ASPECTOS_JEFE = [
+    { puntos: [[7,98],[13,72],[22,68],[22,29],[33,29],[38,14],[44,14],[50,3],[56,14],[62,14],[67,29],[78,29],[78,68],[87,72],[93,98],[73,94],[68,76],[59,85],[41,85],[32,76],[27,94]], ojo: [50,45], luz: "#ffc46b" },
+    { puntos: [[3,68],[12,54],[5,30],[21,39],[28,14],[39,30],[55,22],[74,28],[87,40],[98,48],[88,57],[98,72],[82,68],[84,89],[69,75],[54,79],[42,94],[38,75],[25,79],[19,97],[13,76],[3,86]], ojo: [28,54], luz: "#ff456b" },
+    { puntos: [[4,97],[4,77],[14,70],[14,26],[25,26],[25,12],[38,12],[38,21],[62,21],[62,12],[75,12],[75,26],[86,26],[86,70],[96,77],[96,97],[72,97],[72,81],[28,81],[28,97]], ojo: [50,44], luz: "#ffb467" },
+    { puntos: [[2,42],[19,31],[30,31],[37,13],[47,20],[53,20],[63,13],[70,31],[81,31],[98,42],[87,54],[77,56],[70,78],[58,71],[50,93],[42,71],[30,78],[23,56],[13,54]], ojo: [50,48], luz: "#ff567c" },
+    { puntos: [[2,85],[2,72],[15,72],[15,19],[24,19],[24,66],[32,66],[32,9],[39,9],[39,30],[66,30],[77,41],[92,44],[97,72],[91,89],[79,89],[75,98],[59,98],[55,89],[39,89],[35,98],[18,98],[14,89]], ojo: [52,49], luz: "#ffd15f" },
+    { puntos: [[2,53],[12,36],[7,20],[26,24],[38,5],[51,15],[67,6],[76,24],[94,24],[89,42],[98,56],[83,67],[85,87],[65,82],[52,98],[40,85],[21,91],[19,74],[5,69]], ojo: [46,49], luz: "#e682ff" },
+    { puntos: [[10,98],[19,78],[24,78],[24,48],[8,48],[8,39],[24,39],[24,17],[35,17],[35,5],[65,5],[65,17],[76,17],[76,78],[81,78],[90,98],[65,94],[61,83],[39,83],[35,94]], ojo: [50,35], luz: "#ff4a75" },
+    { puntos: [[3,96],[3,14],[19,14],[19,4],[31,4],[31,14],[69,14],[69,4],[81,4],[81,14],[97,14],[97,96],[82,96],[82,82],[18,82],[18,96],[3,96],[18,68],[82,68],[82,54],[18,54],[18,68]], ojo: [50,37], luz: "#ff9b48" },
+    { puntos: [[2,50],[11,35],[23,23],[39,17],[50,3],[61,17],[77,23],[89,35],[98,50],[89,65],[77,77],[61,83],[50,97],[39,83],[23,77],[11,65]], ojo: [50,50], luz: "#ff3b64" },
+    { puntos: [[3,97],[8,69],[16,63],[12,28],[25,36],[22,3],[38,23],[50,10],[62,23],[78,3],[75,36],[88,28],[84,63],[92,69],[97,97],[77,91],[68,77],[58,92],[50,82],[42,92],[32,77],[23,91]], ojo: [50,47], luz: "#ff456e" }
+  ];
+
+  function dibujarJefe(j) {
+    const arte = ASPECTOS_JEFE[nivel - 1], aviso = j.cd < 0.7 && j.estado !== "carga";
+    ctx.save(); ctx.translate(j.x, j.y); ctx.scale(j.w / 100, j.h / 100);
+    const aura = ctx.createRadialGradient(50, 50, 15, 50, 50, 72);
+    aura.addColorStop(0, j.fase === 2 ? "rgba(255,35,90,.32)" : "rgba(255,70,120,.18)");
+    aura.addColorStop(1, "rgba(255,30,90,0)");
+    ctx.fillStyle = aura; ctx.fillRect(-22, -22, 144, 144);
+    const metal = ctx.createLinearGradient(0, 0, 100, 100);
+    metal.addColorStop(0, j.col); metal.addColorStop(0.55, "#283143"); metal.addColorStop(1, "#080d19");
+    ctx.fillStyle = metal; ctx.strokeStyle = aviso ? "#ffd066" : j.fase === 2 ? "#ff5a78" : "#91a4b8"; ctx.lineWidth = 3;
+    ctx.beginPath(); arte.puntos.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = "rgba(190,219,230,.65)"; ctx.lineWidth = 2; ctx.beginPath();
+    if (nivel === 1) { ctx.moveTo(28,30); ctx.lineTo(72,30); ctx.moveTo(35,60); ctx.lineTo(65,60); ctx.moveTo(39,66); ctx.lineTo(61,66); }
+    else if (nivel === 2) { ctx.moveTo(47,32); ctx.lineTo(45,70); ctx.moveTo(60,29); ctx.lineTo(60,70); ctx.moveTo(73,34); ctx.lineTo(75,65); ctx.moveTo(8,51); ctx.lineTo(20,59); ctx.lineTo(8,72); }
+    else if (nivel === 3) { ctx.moveTo(23,28); ctx.lineTo(77,75); ctx.moveTo(77,28); ctx.lineTo(23,75); ctx.moveTo(22,78); ctx.lineTo(78,78); }
+    else if (nivel === 4) { ctx.moveTo(10,44); ctx.lineTo(34,39); ctx.moveTo(90,44); ctx.lineTo(66,39); ctx.moveTo(38,67); ctx.lineTo(50,83); ctx.lineTo(62,67); }
+    else if (nivel === 5) { ctx.moveTo(17,22); ctx.lineTo(17,77); ctx.moveTo(27,22); ctx.lineTo(27,77); ctx.moveTo(41,63); ctx.lineTo(76,63); ctx.moveTo(47,70); ctx.lineTo(68,70); }
+    else if (nivel === 6) { ctx.moveTo(25,27); ctx.lineTo(38,36); ctx.lineTo(33,50); ctx.lineTo(42,59); ctx.lineTo(31,77); ctx.moveTo(72,20); ctx.lineTo(64,39); ctx.lineTo(75,51); ctx.lineTo(68,73); }
+    else if (nivel === 7) { ctx.moveTo(30,20); ctx.lineTo(70,20); ctx.moveTo(30,58); ctx.lineTo(70,58); ctx.moveTo(33,65); ctx.lineTo(67,65); ctx.moveTo(20,45); ctx.lineTo(36,45); }
+    else if (nivel === 8) { ctx.moveTo(13,20); ctx.lineTo(13,60); ctx.moveTo(87,20); ctx.lineTo(87,60); ctx.moveTo(26,73); ctx.lineTo(33,79); ctx.lineTo(40,73); ctx.lineTo(47,79); ctx.lineTo(54,73); ctx.lineTo(61,79); ctx.lineTo(68,73); ctx.lineTo(75,79); }
+    else if (nivel === 9) { ctx.moveTo(12,50); ctx.lineTo(28,34); ctx.lineTo(50,29); ctx.lineTo(72,34); ctx.lineTo(88,50); ctx.lineTo(72,66); ctx.lineTo(50,71); ctx.lineTo(28,66); ctx.closePath(); }
+    else { ctx.moveTo(20,35); ctx.lineTo(36,40); ctx.moveTo(80,35); ctx.lineTo(64,40); ctx.moveTo(30,66); ctx.lineTo(38,74); ctx.lineTo(46,66); ctx.lineTo(54,74); ctx.lineTo(62,66); ctx.lineTo(70,74); }
+    ctx.stroke();
+
+    const [ex, ey] = arte.ojo, radio = nivel === 9 ? 16 : 10;
+    ctx.fillStyle = "#090b16"; ctx.beginPath(); ctx.ellipse(ex, ey, radio + 5, radio + 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = aviso ? "#ffe083" : arte.luz; ctx.shadowColor = arte.luz; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(ex, ey, radio, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "#160817"; ctx.fillRect(ex - 3 + Math.sin(tt * 1.2) * 2, ey - radio + 3, 5, radio * 2 - 6);
+    ctx.fillStyle = "#fff4df"; ctx.fillRect(ex - 5, ey - 5, 3, 3);
+    if (nivel === 10) {
+      ctx.fillStyle = "#ff496f"; ctx.shadowColor = "#ff496f"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(27, 38, 4, 0, 7); ctx.moveTo(77, 38); ctx.arc(73, 38, 4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function dib() {
     ctx.save(); if (sac > 0) ctx.translate((Math.random() - 0.5) * 12 * sac, (Math.random() - 0.5) * 12 * sac);   // sacudida
     const h = cfg.h, g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, `hsl(${h},50%,26%)`); g.addColorStop(1, `hsl(${h},55%,60%)`);
+    g.addColorStop(0, `hsl(${h},58%,8%)`); g.addColorStop(0.55, `hsl(${h},55%,19%)`); g.addColorStop(1, `hsl(${(h + 30) % 360},75%,32%)`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(255,240,190,.85)"; ctx.beginPath(); ctx.arc(520, 58, 24, 0, 7); ctx.fill();
-    cielo(); colinas(0.2, SUELO - 75, 44, `hsl(${h},30%,22%)`); colinas(0.45, SUELO - 40, 30, `hsl(${h},28%,15%)`);
+    const halo = ctx.createRadialGradient(520, 65, 5, 520, 65, 75);
+    halo.addColorStop(0, "rgba(255,196,244,.6)"); halo.addColorStop(1, "rgba(255,80,200,0)");
+    ctx.fillStyle = halo; ctx.fillRect(445, 0, 150, 140);
+    ctx.fillStyle = "#ffb8e4"; ctx.beginPath(); ctx.arc(520, 58, 23, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(62,19,68,.4)"; for (let i = 0; i < 3; i++) ctx.fillRect(498, 62 + i * 6, 44, 2);
+    cielo(); colinas(0.2, SUELO - 75, 44, `hsl(${h},35%,15%)`); colinas(0.45, SUELO - 40, 30, `hsl(${h},30%,10%)`); ciudadNeon();
+    if (jefe) {
+      const atmosfera = ctx.createLinearGradient(0, 0, 0, H);
+      atmosfera.addColorStop(0, "rgba(91,5,39,.32)"); atmosfera.addColorStop(1, "rgba(25,2,20,.14)");
+      ctx.fillStyle = atmosfera; ctx.fillRect(0, 0, W, H);
+    }
     let x = 0;                                  // suelo con huecos
     for (const o of obs.filter(o => o.t === "hueco").sort((a, b) => a.x - b.x)) { if (o.x > x) tramo(x, o.x); x = Math.max(x, o.x + o.w); }
     if (x < W) tramo(x, W);
@@ -472,26 +822,58 @@
     }
     obs.forEach(o => {
       ctx.save(); ctx.translate(o.x, o.y);
-      if (o.t === "pico") { ctx.fillStyle = "#cfd8dc"; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * 14, 24); ctx.lineTo(i * 14 + 7, 0); ctx.lineTo(i * 14 + 14, 24); ctx.fill(); } }
-      else if (o.t === "bicho") { ctx.fillStyle = o.hop ? "#ffb74d" : "#e57373"; ctx.beginPath(); ctx.arc(14, 22, 14, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(8, 12, 5, 5); ctx.fillRect(17, 12, 5, 5); }
-      else if (o.t === "dron") { ctx.fillStyle = "#90a4ae"; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#ff5252"; ctx.fillRect(13, 10, 8, 4); const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "#cfd8dc"; ctx.fillRect(17 - 12 * a, 0, 24 * a + 4, 2); }
-      else if (o.t === "caja") { ctx.fillStyle = "#a1887f"; ctx.fillRect(0, 0, 30, 44); ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, 27, 41); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 44); ctx.moveTo(30, 0); ctx.lineTo(0, 44); ctx.stroke(); }
-      else if (o.t === "torreta") { ctx.fillStyle = "#78909c"; ctx.fillRect(0, 14, 28, 16); ctx.fillRect(-10, 8, 16, 6); ctx.fillStyle = "#ff5252"; ctx.fillRect(10, 18, 8, 4); }
+      if (o.t === "pico") {
+        ctx.fillStyle = "#202c40"; ctx.strokeStyle = "#ff5bbb"; ctx.lineWidth = 2;
+        for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * 14, 24); ctx.lineTo(i * 14 + 7, 0); ctx.lineTo(i * 14 + 14, 24); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      } else if (o.t === "bicho") {
+        ctx.fillStyle = "#29334b"; ctx.beginPath(); ctx.arc(14, 22, 14, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = o.hop ? "#ffcf63" : "#ff648d"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#ff648d"; ctx.fillRect(7, 12, 5, 4); ctx.fillRect(17, 12, 5, 4);
+      } else if (o.t === "dron") {
+        ctx.fillStyle = "#34455a"; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#5cf2ff"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#ff4f91"; ctx.fillRect(13, 10, 8, 4);
+        const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "#b9faff"; ctx.fillRect(17 - 12 * a, 0, 24 * a + 4, 2);
+      } else if (o.t === "caja") {
+        ctx.fillStyle = "#293142"; ctx.fillRect(0, 0, 30, 44); ctx.strokeStyle = "#ffbd50"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 28, 42);
+        ctx.beginPath(); ctx.moveTo(3, 5); ctx.lineTo(27, 39); ctx.moveTo(27, 5); ctx.lineTo(3, 39); ctx.stroke();
+      } else if (o.t === "torreta") {
+        ctx.fillStyle = "#35445b"; ctx.fillRect(0, 14, 28, 16); ctx.fillRect(-10, 8, 16, 6);
+        ctx.strokeStyle = "#ff5c9d"; ctx.lineWidth = 2; ctx.strokeRect(1, 15, 26, 14);
+        ctx.fillStyle = "#ff5c9d"; ctx.fillRect(10, 18, 8, 4);
+      } else if (o.t === "barrera") {
+        ctx.fillStyle = "#222f42"; ctx.fillRect(0, 0, o.w, o.h);
+        ctx.strokeStyle = "#4af0f3"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, o.w - 2, o.h - 2);
+        ctx.strokeStyle = "#ffce62"; ctx.beginPath(); ctx.moveTo(5, 25); ctx.lineTo(17, 7); ctx.moveTo(18, 25); ctx.lineTo(30, 7); ctx.stroke();
+      } else if (o.t === "mina") {
+        ctx.fillStyle = "#283247"; ctx.beginPath(); ctx.ellipse(15, 15, 15, 7, 0, Math.PI, 0); ctx.lineTo(30, 22); ctx.lineTo(0, 22); ctx.fill();
+        ctx.strokeStyle = "#ffad49"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.sin(tt * 8) > 0 ? "#fff0a5" : "#ff4e8d"; ctx.fillRect(10, 12, 10, 4);
+      } else if (o.t === "laser") {
+        ctx.fillStyle = "#41516a"; ctx.fillRect(0, -5, 5, 22); ctx.fillRect(o.w - 5, -5, 5, 22);
+        ctx.fillStyle = "rgba(255,60,158,.28)"; ctx.fillRect(5, 0, o.w - 10, o.h);
+        ctx.fillStyle = "#ff54bb"; ctx.fillRect(5, 3, o.w - 10, 6);
+        ctx.fillStyle = "#fff0fa"; ctx.fillRect(5, 5, o.w - 10, 2);
+      } else if (o.t === "sierra") {
+        ctx.translate(17, 17); ctx.rotate(tt * 5);
+        ctx.fillStyle = "#e85798"; ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = i * Math.PI / 8, r = i % 2 ? 12 : 17;
+          if (!i) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.fill(); ctx.fillStyle = "#33455c"; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#b9faff"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#fff"; ctx.fillRect(-2, -2, 4, 4);
+      } else if (o.t === "portal") {
+        ctx.fillStyle = "rgba(255,70,200,.25)"; ctx.fillRect(0, 0, o.w, o.h);
+        ctx.strokeStyle = "#ff66d9"; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, o.w - 3, o.h - 3);
+        ctx.strokeStyle = "#a4faff"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(10, 5); ctx.lineTo(27, 15); ctx.lineTo(15, 25); ctx.lineTo(32, 42); ctx.stroke();
+      }
+      if (o.absorbe) {
+        ctx.strokeStyle = "#d479ff"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.arc(o.w / 2, o.h / 2, Math.max(o.w, o.h) / 2 + 5, 0, 7); ctx.stroke();
+      }
       ctx.restore();
     });
-    if (jefe) {
-      const j = jefe, aviso = j.pat === "carga" && j.cd < 0.5 && j.estado !== "carga" && Math.floor(tt * 16) % 2;
-      ctx.fillStyle = aviso ? "#ff1744" : j.col;
-      if (j.pat === "volador") { ctx.beginPath(); ctx.ellipse(j.x + j.w / 2, j.y + j.h / 2, j.w / 2, j.h / 2, 0, 0, 7); ctx.fill(); }
-      else ctx.fillRect(j.x, j.y, j.w, j.h);
-      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(j.x + 6, j.y + 6, j.w - 12, 12);
-      ctx.fillStyle = "#ff1744"; ctx.beginPath(); ctx.arc(j.x + j.w * 0.3, j.y + j.h * 0.35, 8, 0, 7); ctx.fill();
-      if (j.pat === "tirador") ctx.fillRect(j.x - 14, j.y + j.h * 0.6, 20, 8);
-      if (j.pat === "carga") { ctx.fillStyle = "#eceff1"; ctx.beginPath(); ctx.moveTo(j.x, j.y); ctx.lineTo(j.x - 12, j.y + 14); ctx.lineTo(j.x, j.y + 22); ctx.fill(); }
-      ctx.fillStyle = "#000"; ctx.fillRect(200, 30, 240, 8); ctx.fillStyle = "#ff1744"; ctx.fillRect(200, 30, 240 * Math.max(0, j.hp) / j.hpMax, 8);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(j.nom, 320, 40);
-    }
-    plats.forEach(q => { ctx.fillStyle = "#5c6bc0"; ctx.fillRect(q.x, q.y, q.w, 8); ctx.fillStyle = "#9fa8da"; ctx.fillRect(q.x, q.y, q.w, 3); });
+    plats.forEach(q => { ctx.fillStyle = "#27334b"; ctx.fillRect(q.x, q.y, q.w, 8); ctx.fillStyle = q.alta ? "#ff65d4" : "#58efff"; ctx.fillRect(q.x, q.y, q.w, 3); });
     if (cartel) {                               // cartel de la bifurcación
       const fx = cartel.x;
       ctx.fillStyle = "#6d4c41"; ctx.fillRect(fx + 18, SUELO - 60, 5, 60); ctx.fillStyle = "#a1887f";
@@ -514,38 +896,125 @@
     mon.forEach(m => { ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(m.x, m.y, 8 + Math.sin(tt * 8) * 1.5, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff8e1"; ctx.lineWidth = 2; ctx.stroke(); });
     bal.forEach(b => { const w = b.w || 10, h = b.h || 4; ctx.fillStyle = b.c || "#80deea"; ctx.fillRect(b.x - w / 2, b.y - h / 2, w, h); });
     ctx.fillStyle = "#ff5252"; balE.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); });
+    if (S.estela > 0 && S.des >= [0, 3, 5, 8][S.estela]) {
+      ctx.fillStyle = ["", "#55efff", "#ff76ce", "#ffdc70"][S.estela];
+      for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.6 - i * 0.15; ctx.fillRect(px - i * 8, py + 20 + Math.sin(tt * 8 + i) * 3, 5, 3); }
+      ctx.globalAlpha = 1;
+    }
     if (!(inv > 0 && Math.floor(tt * 14) % 2)) {   // Chispa
       ctx.save(); if (agacha && enS) { ctx.translate(0, py + PH); ctx.scale(1, 0.62); ctx.translate(0, -(py + PH)); }
       const l = enS ? Math.sin(dist / 9) * 3 : 0;
-      ctx.fillStyle = "#37474f"; ctx.fillRect(px + 4, py + 26, 7, PH - 26 + l); ctx.fillRect(px + 15, py + 26, 7, PH - 26 - l);
+      ctx.fillStyle = "#202d40"; ctx.fillRect(px + 4, py + 26, 7, PH - 26 + l); ctx.fillRect(px + 15, py + 26, 7, PH - 26 - l);
+      ctx.fillStyle = "#ff69c9"; ctx.fillRect(px + 4, py + 30 + l, 7, 2); ctx.fillRect(px + 15, py + 30 - l, 7, 2);
+      ctx.fillStyle = "#29374b"; ctx.fillRect(px - 2, py + 16, 5, 10);
       ctx.fillStyle = SKINS[S.skin].b; ctx.fillRect(px + 1, py + 15, 24, 12);
+      ctx.fillStyle = "#26374b"; ctx.fillRect(px + 5, py + 18, 13, 6);
+      ctx.fillStyle = "#ffef89"; ctx.fillRect(px + 9, py + 19, 5, 4);
       ctx.fillStyle = SKINS[S.skin].h; ctx.fillRect(px + 2, py + 2, 22, 14);
-      ctx.fillStyle = "#fff"; ctx.fillRect(px + 13, py + 6, 8, 6); ctx.fillStyle = "#111"; ctx.fillRect(px + 18, py + 8, 3, 3);
-      ctx.fillStyle = "#263238"; ctx.fillRect(px + PW - 2, py + 18, 14, 5);
+      ctx.fillStyle = "#16283e"; ctx.fillRect(px + 8, py + 5, 16, 8);
+      ctx.fillStyle = "#a8fbff"; ctx.fillRect(px + 12, py + 7, 9, 4);
+      ctx.fillStyle = "#26374b"; ctx.fillRect(px + PW - 2, py + 18, 14, 6);
+      ctx.fillStyle = "#ff72d3"; ctx.fillRect(px + PW + 7, py + 19, 3, 4);
       ctx.strokeStyle = "#81d4fa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 13, py + 2); ctx.lineTo(px + 13, py - 5); ctx.stroke();
-      ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(px + 13, py - 6, 3, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#ffef89"; ctx.beginPath(); ctx.arc(px + 13, py - 6, 3, 0, 7); ctx.fill(); ctx.restore();
+      if (S.accesorio > 0 && S.des >= [0, 3, 5, 8][S.accesorio]) {
+        ctx.fillStyle = ["", "#ffe36f", "#ff68dc", "#ffe36f"][S.accesorio];
+        if (S.accesorio === 1) ctx.fillRect(px + 9, py - 12, 8, 4);
+        else if (S.accesorio === 2) ctx.fillRect(px + 8, py + 5, 16, 3);
+        else { ctx.fillRect(px + 4, py - 4, 17, 4); ctx.fillRect(px + 4, py - 8, 4, 4); ctx.fillRect(px + 17, py - 8, 4, 4); }
+      }
     }
     if (ef.e) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px + 13, py + 17, 26, 0, 7); ctx.stroke(); }
     if (ef.s > 0) { ctx.strokeStyle = `hsl(${(tt * 400) % 360},90%,60%)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px + 13, py + 17, 28, 0, 7); ctx.stroke(); }
     part.forEach(p => { ctx.globalAlpha = Math.max(0, p.v * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }); ctx.globalAlpha = 1;
-    if (cfg.osc) {                              // oscuridad: solo se ve lo que ilumina la linterna de Chispa
-      const gx = px + 90, gy = py + 10, gr = ctx.createRadialGradient(gx, gy, 50, gx, gy, cfg.osc);
-      gr.addColorStop(0, "rgba(0,0,8,0)"); gr.addColorStop(1, "rgba(0,0,8,.94)");
+    const absorbiendo = obs.some(o => o.absorbe && !o.dead && o.x > -o.w && o.x < W);
+    if (cfg.osc || absorbiendo || (evento && evento.tipo === "apagon")) {
+      const radio = Math.min(cfg.osc || 380, absorbiendo ? 220 : 380, evento && evento.tipo === "apagon" ? 170 : 380);
+      const gx = px + 90, gy = py + 10, gr = ctx.createRadialGradient(gx, gy, 50, gx, gy, radio);
+      gr.addColorStop(0, "rgba(0,0,8,0)"); gr.addColorStop(1, "rgba(0,0,8,.76)");
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    if (evento && evento.tipo === "tormenta") {
+      ctx.strokeStyle = "rgba(132,229,255,.5)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const x = (i * 127 + tt * 180) % W;
+        ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x - 9, 42); ctx.lineTo(x - 3, 42); ctx.lineTo(x - 14, 62); ctx.stroke();
+      }
+    }
+    if (jefe) {
+      const j = jefe;
+      dibujarJefe(j);
+      ctx.fillStyle = "#000"; ctx.fillRect(200, 30, 240, 8); ctx.fillStyle = "#ff1744"; ctx.fillRect(200, 30, 240 * Math.max(0, j.hp) / j.hpMax, 8);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(j.nom + (j.fase === 2 ? " · FASE 2" : ""), 320, 40);
+      const punto = puntoDebil(j);
+      ctx.strokeStyle = "#fff270"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(punto.cx, punto.cy, 15, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#fff270"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillText("DISPARA AL OJO", 320, 55);
+    }
+    if (reparacion && !reparacion.hecha) {
+      ctx.fillStyle = "#80deea"; ctx.fillRect(reparacion.x - 8, SUELO - 30, 16, 30);
+      ctx.fillStyle = "#102a43"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🔧", reparacion.x, SUELO - 20);
+    }
+    if (secreto) {
+      ctx.fillStyle = "#fff59d"; ctx.beginPath(); ctx.arc(secreto.x, secreto.y, 12, 0, 7); ctx.fill();
+      ctx.fillStyle = "#513a00"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", secreto.x, secreto.y);
+    }
+    if (S.companero > 0 && S.secretos.length >= COMPANEROS[S.companero].requiere) {
+      ctx.fillStyle = S.companero === 1 ? "#b388ff" : "#80deea";
+      ctx.beginPath(); ctx.arc(px - 15, py + 4 + Math.sin(tt * 5) * 4, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = "#263238"; ctx.fillRect(px - 18, py + 2 + Math.sin(tt * 5) * 4, 6, 3);
+    }
+    if (jefe && jefe.cd < 0.7 && jefe.estado !== "carga") {
+      ctx.strokeStyle = "#ffeb3b"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath();
+      if (jefe.pat === "tirador") {
+        const y = jefe.n % 2 ? SUELO - 85 : SUELO - 12;
+        ctx.moveTo(0, y); ctx.lineTo(jefe.x, y);
+      } else if (jefe.pat === "carga") {
+        ctx.moveTo(0, SUELO - 20); ctx.lineTo(jefe.x, SUELO - 20);
+      } else {
+        ctx.moveTo(jefe.x, jefe.y + jefe.h / 2); ctx.lineTo(px + PW / 2, py + PH / 2);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const o of obs) {
+      if (o.dead || o.x < px || o.x > W) continue;
+      ctx.fillStyle = "#ffeb3b"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText("!", o.x + o.w / 2, Math.max(20, o.y - 4));
     }
     ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.font = "bold 18px system-ui, sans-serif";   // HUD
     ctx.fillStyle = "#ff5252"; ctx.fillText("♥".repeat(Math.max(0, vidas)), 10, 8);
     ctx.fillStyle = "#ffd54f"; ctx.fillText("● " + monTom, 10, 30);
     if (arma) { ctx.fillStyle = "#fff"; ctx.fillText(arma.ic + " " + mun, 10, 52); }
     ctx.fillStyle = "#fff"; ctx.fillText((ef.e ? "🛡️ " : "") + (ef.i > 0 ? "🧲 " : "") + (ef.l > 0 ? "⏳ " : "") + (ef.s > 0 ? "⭐" : ""), 10, 74);
-    { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(200, 12, 240, 8); ctx.fillStyle = "#ffd54f"; ctx.fillRect(200, 12, 240 * Math.min(1, dist / meta), 8); }
-    if (nivel === 1 && tt < 5 && modo === "jugando") { ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("⬅ SALTAR (dos toques: doble salto)  ·  DISPARAR ➡", W / 2, 90); }
+    if (combo > 1) { ctx.fillStyle = "#fff59d"; ctx.fillText("⚡ x" + combo, 10, 96); }
+    if (supervivencia) {
+      ctx.fillStyle = "#b5faff"; ctx.textAlign = "center"; ctx.font = "bold 16px system-ui, sans-serif";
+      ctx.fillText("SUPERVIVENCIA · " + Math.floor(tt) + " s", 320, 10);
+    } else {
+      ctx.fillStyle = "rgba(8,12,30,.8)"; ctx.fillRect(198, 10, 244, 12); ctx.strokeStyle = "#56e9f4"; ctx.lineWidth = 1; ctx.strokeRect(198, 10, 244, 12);
+      ctx.fillStyle = "#ff65cd"; ctx.fillRect(200, 12, 240 * Math.min(1, dist / meta), 8);
+    }
+    if (poderTiempo > 0) {
+      ctx.fillStyle = "#b5faff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(PODERES_JEFE[poderJefe - 1] + " · " + Math.ceil(poderTiempo) + " s", W - 12, 75);
+    }
+    if (absorbiendo) {
+      ctx.fillStyle = "#dfa4ff"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("DESTRUYE AL ENEMIGO QUE ROBA LUZ", W / 2, 78);
+    }
+    if (tutorial >= 0) {
+      const pasos = ["Toca SALTAR", "Toca SALTAR de nuevo en el aire", "Desliza hacia abajo en DISPARAR (o ↓ / S)", "Toca DISPARAR"];
+      ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.fillRect(40, 100, W - 80, 46);
+      ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = "bold 16px system-ui, sans-serif";
+      ctx.fillText("Práctica " + (tutorial + 1) + "/4: " + pasos[tutorial], W / 2, 114);
+    } else if (nivel === 1 && tt < 5 && modo === "jugando") { ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("⬅ SALTAR (dos toques: doble salto)  ·  DISPARAR ➡", W / 2, 90); }
     ctx.restore();
     if (flash > 0) { ctx.fillStyle = "rgba(255,23,68," + flash * 1.6 + ")"; ctx.fillRect(0, 0, W, H); }   // destello rojo al recibir daño
   }
 
   // ---------- 7. MENÚ CENTRAL ----------
   const menu = $("menu"), cont = $("cont");
+  let vistaActual = "";
   // Ilustraciones dibujadas con SVG (formas vectoriales dentro del código)
   const robot = (x, y) => `<rect x='${x}' y='${y + 14}' width='24' height='18' fill='#4fc3f7'/><rect x='${x + 2}' y='${y}' width='20' height='14' rx='3' fill='#81d4fa'/>
     <rect x='${x + 12}' y='${y + 4}' width='8' height='6' fill='#fff'/><rect x='${x + 24}' y='${y + 18}' width='16' height='5' fill='#263238'/>
@@ -568,40 +1037,146 @@
        <rect y='128' width='320' height='22' fill='#2b1f4a'/>${robot(30, 88)}<circle cx='76' cy='100' r='9' fill='#fff59d'/><circle cx='76' cy='100' r='16' fill='#fff59d' opacity='.35'/>`)
   };
   function ilusRegion(n) {                      // una escena distinta por región: cielo, ciudad, Chispa, jefe y mecánica
-    const c = NIV[n - 1], h = c.h, j = JEFES[n - 1];
+    const c = NIV[n - 1], h = c.h, j = JEFES[n - 1], a = ASPECTOS_JEFE[n - 1];
     const em = c.lava ? "🌋" : c.viento ? "💨" : c.osc ? "🔦" : c.plat ? "☁️" : c.gr ? "🌙" : "⭐";
     let ed = ""; for (let i = 0; i < 9; i++) { const bh = 30 + hr(i + n * 3) * 45; ed += `<rect x='${i * 38 - 6}' y='${112 - bh}' width='30' height='${bh + 30}' fill='hsl(${h},25%,14%)'/><rect x='${i * 38 + 2}' y='${118 - bh}' width='5' height='7' fill='#ffd54f' opacity='.7'/>`; }
     return svg("Escena de la región " + n + ": " + c.n,
       `<defs><linearGradient id='g${n}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${h},50%,26%)'/><stop offset='1' stop-color='hsl(${h},55%,60%)'/></linearGradient></defs>
        <rect width='320' height='150' fill='url(#g${n})'/>${ed}<path d='M0 118 Q80 98 160 116 T320 110 V150 H0Z' fill='hsl(${h},28%,15%)'/>
        <rect y='128' width='320' height='22' fill='#262a3d'/>${robot(40, 88)}
-       <rect x='238' y='${128 - j.h * 0.6}' width='${j.w * 0.6}' height='${j.h * 0.6}' fill='${j.col}'/><circle cx='${238 + j.w * 0.18}' cy='${128 - j.h * 0.42}' r='5' fill='#ff1744'/>
+       <g transform='translate(238 ${128 - j.h * 0.6}) scale(${j.w * 0.006} ${j.h * 0.006})'>
+         <polygon points='${a.puntos.map(p => p.join(",")).join(" ")}' fill='${j.col}' stroke='#91a4b8' stroke-width='3'/>
+         <circle cx='${a.ojo[0]}' cy='${a.ojo[1]}' r='12' fill='${a.luz}'/><rect x='${a.ojo[0] - 2}' y='${a.ojo[1] - 8}' width='4' height='16' fill='#160817'/>
+       </g>
        <text x='14' y='34' font-size='24'>${em}</text>`);
   }
   const B = (a, t, c) => `<button data-a="${a}" class="${c || ""}">${t}</button>`;
   const estr = n => S.est[n] ? "★".repeat(S.est[n]) + "☆".repeat(3 - S.est[n]) : "";
   const parr = a => a.map(t => `<p>${t}</p>`).join("");
+  const cabecera = (seccion, titulo, descripcion) => `<header class="ms-cabecera"><p class="ms-kicker">LUMEN // ${seccion}</p><h2>${titulo}</h2><p class="ms-descripcion">${descripcion}</p></header>`;
+  const grupo = titulo => `<h3 class="ms-grupo">${titulo}</h3>`;
+  const tarjeta = (icono, titulo, detalle, estado = "", clase = "") =>
+    `<article class="ms-tarjeta ${clase}"><span class="ms-icono" aria-hidden="true">${icono}</span><div class="ms-texto"><strong>${titulo}</strong><span>${detalle}</span></div>${estado ? `<span class="ms-estado">${estado}</span>` : ""}</article>`;
+  const opcion = (accion, icono, titulo, detalle, estado = "", seleccionada = false, seleccionable = false) =>
+    `<button data-a="${accion}" class="ms-opcion${seleccionada ? " seleccionada" : ""}"${seleccionable ? ` aria-pressed="${seleccionada}"` : ""}><span class="ms-icono" aria-hidden="true">${icono}</span><span class="ms-texto"><strong>${titulo}</strong><span>${detalle}</span></span>${estado ? `<span class="ms-estado">${estado}</span>` : ""}</button>`;
+  const volver = () => B("volver", "← Volver", "ms-volver");
 
   function vista(v, d) {
     d = d || {}; menu.hidden = false; let h = "";
+    const claveVista = v === "principal" && modo === "pausa" ? "pausa" : v;
+    const cambioVista = claveVista !== vistaActual;
+    vistaActual = claveVista;
+    cont.className = v === "principal" ? (modo !== "pausa" ? "caja menu-principal" : "caja") : "caja menu-secundario";
     if (v === "principal") {
-      h = "<h2>Chispa y el Núcleo Solar</h2>" + (modo === "pausa"
-        ? B("seguir", "▶ Seguir", "pri") + B("reiniciar", "↻ Reiniciar región") + B("reg", "Regiones") + B("opc", "Opciones") + B("tienda", "🛒 Tienda") + B("log", "Logros") + B("guardar", "💾 Guardar") + B("menu", "Salir al menú")
-        : B("jugar", S.intro ? "▶ Continuar (región " + S.niv + ")" : "▶ Jugar", "pri") + B("reg", "Regiones") + B("opc", "Opciones") + B("tienda", "🛒 Tienda") + B("log", "Logros") + B("hist", "Historia") + B("guardar", "💾 Guardar"));
+      if (modo === "pausa") {
+        h = "<h2>Chispa y el Núcleo Solar</h2>" + (tutorial >= 0
+          ? B("seguir", "▶ Seguir práctica", "pri") + B("opc", "Opciones") + B("menu", "Salir de la práctica")
+          : B("seguir", "▶ Seguir", "pri") + B("reiniciar", supervivencia ? "↻ Reiniciar supervivencia" : "↻ Reiniciar región") + B("reg", "Regiones") + B("opc", "Opciones") + B("tienda", "🛒 Tienda") + B("log", "Logros") + B("guardar", "💾 Guardar") + B("menu", "Salir al menú"));
+      } else {
+        h = `<div class="mp-portada">
+          <div class="mp-cabecera"><span>LUMEN <b>//</b> ARCADE</span><span class="mp-estado">● SISTEMA ACTIVO</span></div>
+          <div class="mp-hero">
+            <div class="mp-titulos"><p class="mp-kicker">UNA MISIÓN DE LUZ</p><h2>Chispa y el Núcleo Solar</h2><p class="mp-descripcion">La ciudad espera a su guardiana.</p></div>
+            <svg class="mp-ilustracion" viewBox="0 0 120 130" aria-hidden="true">
+              <circle cx="60" cy="61" r="52" fill="none" stroke="#50eaf4" stroke-opacity=".25"/>
+              <circle cx="60" cy="61" r="43" fill="none" stroke="#ff73d1" stroke-opacity=".45" stroke-dasharray="4 5"/>
+              <path d="M25 112h70M35 119h50" stroke="#55eaf4" stroke-opacity=".45"/>
+              <path d="M58 25v-9" stroke="#8df8ff" stroke-width="3"/><circle cx="58" cy="13" r="4" fill="#ffdb71"/>
+              <rect x="36" y="29" width="46" height="32" rx="8" fill="#7fe1f5" stroke="#d4ffff" stroke-width="2"/>
+              <rect x="45" y="37" width="31" height="15" rx="4" fill="#172942"/><rect x="58" y="41" width="12" height="6" rx="2" fill="#aafcff"/>
+              <rect x="33" y="63" width="49" height="29" rx="6" fill="#39aaca" stroke="#85edfa" stroke-width="2"/>
+              <rect x="48" y="70" width="19" height="14" rx="3" fill="#193548"/><circle cx="57.5" cy="77" r="4" fill="#ffdc72"/>
+              <rect x="27" y="68" width="7" height="16" rx="2" fill="#293d56"/><rect x="80" y="69" width="22" height="9" rx="3" fill="#34465e"/>
+              <rect x="98" y="71" width="5" height="5" fill="#ff74cc"/>
+              <rect x="40" y="91" width="12" height="17" rx="3" fill="#34465e"/><rect x="63" y="91" width="12" height="17" rx="3" fill="#34465e"/>
+              <path d="M40 104h12M63 104h12" stroke="#ff74cc" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="mp-franja"><span>10 REGIONES</span><span>◆</span><span>UN DESTINO</span></div>
+        </div>
+        <div class="mp-panel">` +
+          B("jugar", S.intro ? "▶ Continuar · región " + S.niv : "▶ Iniciar aventura", "mp-jugar") +
+          `<div class="mp-rapido">` + B("reg", "🗺️ Regiones") + B("practica", "🎮 Practicar controles") + `</div>
+          <p class="mp-seccion">CENTRO DE CONTROL <span>// LUMEN</span></p>
+          <div class="mp-cuadricula">` +
+          B("tienda", "🛒 Tienda") + B("companeros", "🤖 Compañeros") +
+          B("secretos", "📜 Secretos y misiones") + B("log", "🏆 Logros") +
+          B("hist", "📖 Historia") + B("opc", "⚙️ Opciones") + B("personalizar", "✨ Personalizar") + B("supervivencia", "🔥 Supervivencia") + B("habilidades", "⚡ Poderes de jefes") +
+          `</div>` + B("guardar", "💾 Guardar progreso", "mp-guardar") + `</div>`;
+      }
     } else if (v === "reg") {
-      h = "<h2>Regiones</h2><div class='gr'>" + NIV.map((n, i) => `<button data-a="n${i + 1}" title="${n.n}" ${i + 1 > S.des ? "disabled" : ""}>${i + 1}<small>${estr(i + 1) || "&nbsp;"}</small></button>`).join("") + "</div>" + B("volver", "← Volver");
+      h = cabecera("MAPA DE LUMEN", "Regiones", "Elige tu próximo destino y recupera la luz.") +
+        `<div class="ms-resumen"><span>RUTA DESBLOQUEADA</span><strong>${S.des} / 10</strong></div>` +
+        `<div class="ms-regiones">` + NIV.map((n, i) => {
+          const bloqueada = i + 1 > S.des;
+          return `<button data-a="n${i + 1}" class="ms-region" title="${n.n}" ${bloqueada ? "disabled" : ""}><span class="ms-region-num">${String(i + 1).padStart(2, "0")}</span><span class="ms-region-nombre">${n.n}</span><span class="ms-region-estrellas">${bloqueada ? "🔒 Bloqueada" : estr(i + 1) || "Disponible"}</span></button>`;
+        }).join("") + "</div>" + volver();
     } else if (v === "tienda") {
-      h = `<h2>Tienda</h2><p>Orbes de luz: <b>${S.orbes} ●</b></p>` +
-        MEJ.map((m, i) => B("m" + i, `${m.n} (nivel ${S.mej[i]}/${m.max}) · ${S.mej[i] >= m.max ? "máximo" : m.c * (S.mej[i] + 1) + " ●"}`)).join("") +
-        "<p>Aspectos de Chispa</p>" + SKINS.map((k, i) => B("k" + i, (S.skin === i ? "✔ " : "") + k.n + (S.skins.includes(i) ? "" : " · " + k.c + " ●"))).join("") + B("volver", "← Volver");
+      h = cabecera("SUMINISTROS", "Tienda", "Equipa a Chispa para iluminar el camino.") +
+        `<div class="ms-resumen"><span>ORBES DE LUZ</span><strong>● ${S.orbes}</strong></div>` + grupo("Mejoras") +
+        `<div class="ms-lista">` + MEJ.map((m, i) => opcion("m" + i, ["♥", "▣", "⚡"][i], m.n, `Nivel ${S.mej[i]} / ${m.max}`, S.mej[i] >= m.max ? "MÁXIMO" : m.c * (S.mej[i] + 1) + " ●")).join("") + "</div>" +
+        grupo("Aspectos de Chispa") + `<div class="ms-lista ms-dos-columnas">` +
+        SKINS.map((k, i) => opcion("k" + i, `<span class="ms-color" style="background:${k.b}"></span>`, k.n, S.skin === i ? "En uso" : S.skins.includes(i) ? "Disponible" : "Desbloquear", S.skin === i ? "ACTIVO" : S.skins.includes(i) ? "" : k.c + " ●", S.skin === i, true)).join("") + "</div>" + volver();
     } else if (v === "escena") {
-      const n = NIV[esc - 1]; h = ilusRegion(esc) + `<h2>Región ${esc}: ${n.n}</h2><p>${n.e}</p><p><b>Reto:</b> ${n.r}</p>` + B("adelante", "¡Adelante!", "pri") + B("volver", "← Volver");
+      const n = NIV[esc - 1], anterior = esc === 1 ? 10 : esc - 1;
+      h = cabecera("DESTINO " + String(esc).padStart(2, "0"), n.n, n.e) + ilusRegion(esc) +
+        `<div class="ms-lista">` + tarjeta("◆", "Reto", n.r) +
+        tarjeta("◎", "Enemigos", "Dispara al ojo marcado de los jefes; los saltos no los dañan. Cae sobre bichos, drones y torretas para derrotarlos.") +
+        tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. La ruta alta ofrece más orbes a cambio de más peligro.") +
+        tarjeta("⚡", "Poder", S.jefesVencidos.includes(anterior) ? "Poder inicial durante 20 segundos: " + PODERES_JEFE[anterior - 1] + " (" + EFECTOS_JEFE[anterior - 1] + ")." : "Derrota al jefe anterior para desbloquear su poder temporal en esta región.") +
+        tarjeta("🔧", "Estaciones y secretos", "Acércate a las estaciones para reparar puentes o desactivar trampas. Busca la pieza de historia en una plataforma.") +
+        tarjeta("🎯", "Misión opcional", misionTexto(esc), S.misiones.includes(esc) ? "✅ Completada" : "15 ●") +
+        "</div>" + B("adelante", "¡Adelante!", "pri") + volver();
     } else if (v === "opc") {
-      h = "<h2>Opciones</h2>" + B("dif", "Dificultad: " + DIF[S.dif].n + " (" + DIF[S.dif].l + " vidas)") + B("son", "Sonido: " + (S.son ? "sí" : "no")) + B("mus", "Música: " + (S.mus ? "sí" : "no")) + B("vib", "Vibración: " + (S.vib ? "sí" : "no")) + B("guardar", "💾 Guardar progreso") + B("volver", "← Volver");
+      h = cabecera("SISTEMA", "Opciones", "Ajusta tu experiencia de juego.") + grupo("Partida") +
+        `<div class="ms-lista">` + opcion("dif", "◆", "Dificultad", DIF[S.dif].l + " vidas", DIF[S.dif].n) + "</div>" +
+        grupo("Audio y respuesta") + `<div class="ms-lista">` +
+        opcion("son", "♪", "Sonido", "Efectos del juego", S.son ? "SÍ" : "NO") +
+        opcion("mus", "♫", "Música", "Banda sonora dinámica", S.mus ? "SÍ" : "NO") +
+        opcion("vib", "◈", "Vibración", "Respuesta del dispositivo", S.vib ? "SÍ" : "NO") + "</div>" +
+        grupo("Controles") + `<div class="ms-lista">` +
+        opcion("ctltam", "⬡", "Tamaño", "Tamaño de controles", ["Pequeño", "Mediano", "Grande"][S.ctlTam]) +
+        opcion("ctlpos", "↕", "Posición", "Posición de controles", ["Arriba", "Centro", "Abajo"][S.ctlPos]) + "</div>" +
+        `<p class="ms-nota">Para mover los controles, elige un tamaño menor que grande.</p>` + B("guardar", "💾 Guardar progreso") + volver();
+    } else if (v === "companeros") {
+      h = cabecera("ALIADOS", "Compañeros", "Una pequeña ayuda para una gran misión.") +
+        `<div class="ms-resumen"><span>PIEZAS DE HISTORIA</span><strong>${S.secretos.length} / 10</strong></div><p class="ms-nota">Su habilidad se activa al comenzar un intento.</p>` +
+        `<div class="ms-lista">` + COMPANEROS.map((c, i) => opcion("c" + i, ["◇", "🧲", "🛡️"][i], c.n, c.desc,
+          S.secretos.length < c.requiere ? "🔒 " + c.requiere + " piezas" : S.companero === i ? "ACTIVO" : "DISPONIBLE", S.companero === i, true)).join("") + "</div>" + volver();
+    } else if (v === "personalizar") {
+      const requisito = [0, 3, 5, 8];
+      const estado = (i, elegido) => S.des < requisito[i] ? "🔒 Región " + requisito[i] : elegido === i ? "ACTIVO" : "DISPONIBLE";
+      h = cabecera("TALLER DE CHISPA", "Personalizar a Chispa", "Desbloquea accesorios y estelas al llegar a nuevas regiones. Los colores siguen disponibles en la tienda.") +
+        grupo("Accesorios") + `<div class="ms-lista ms-dos-columnas">` +
+        ACCESORIOS.map((nombre, i) => opcion("ac" + i, ["◇", "★", "◉", "♛"][i], nombre, "Accesorio", estado(i, S.accesorio), S.accesorio === i, true)).join("") +
+        "</div>" + grupo("Estelas") + `<div class="ms-lista ms-dos-columnas">` +
+        ESTELAS.map((nombre, i) => opcion("es" + i, ["◇", "✦", "✦", "✦"][i], nombre, "Estela", estado(i, S.estela), S.estela === i, true)).join("") + "</div>" + volver();
+    } else if (v === "habilidades") {
+      h = cabecera("ARCHIVO DE ENERGÍA", "Poderes de jefes", "Cada victoria deja una chispa de poder.") +
+        `<p class="ms-nota">Derrota al jefe final de cada región para activar su poder automáticamente durante los primeros 20 segundos de la siguiente. El poder del último jefe se usa al repetir la región 1.</p>` +
+        `<div class="ms-lista">` + PODERES_JEFE.map((nombre, i) => tarjeta(S.jefesVencidos.includes(i + 1) ? "⚡" : "🔒", nombre,
+          EFECTOS_JEFE[i] + " · región " + (i === 9 ? 1 : i + 2), S.jefesVencidos.includes(i + 1) ? "ACTIVO" : "BLOQUEADO", S.jefesVencidos.includes(i + 1) ? "completada" : "bloqueada")).join("") + "</div>" + volver();
+    } else if (v === "supervivencia") {
+      h = cabecera("MODO ESPECIAL", "Supervivencia", "¿Cuánto tiempo puede resistir Chispa?") +
+        `<div class="ms-resumen"><span>RÉCORD PERSONAL</span><strong>Récord: ${Math.floor(S.recordSupervivencia)} segundos</strong></div><p class="ms-nota">Resiste el mayor tiempo posible: la velocidad aumenta y aparecen obstáculos de distintas regiones. No cambia las regiones ni las estrellas de campaña; los orbes y logros sí cuentan.</p>` + B("iniciarSupervivencia", "▶ Comenzar", "pri") + volver();
+    } else if (v === "supervivenciafin") {
+      h = `<h2>Fin de supervivencia</h2><p>Tiempo: ${d.tiempo} segundos · Récord: ${Math.floor(S.recordSupervivencia)} segundos.</p>` + B("iniciarSupervivencia", "↻ Reintentar", "pri") + B("menu", "Menú");
+    } else if (v === "secretos") {
+      h = cabecera("ARCHIVO DE LUMEN", "Secretos y misiones", "Cada región guarda una historia y un desafío.") +
+        `<div class="ms-resumen"><span>PIEZAS ${S.secretos.length} / 10</span><strong>MISIONES ${S.misiones.length} / 10</strong></div>` +
+        `<p class="ms-nota">Cada misión concede 15 orbes una sola vez. Cada 5 enemigos seguidos sin recibir daño consigues 3 orbes extra.</p><div class="ms-lista">` +
+        NIV.map((n, i) => tarjeta(String(i + 1).padStart(2, "0"), n.n,
+          (S.secretos.includes(i + 1) ? HISTORIA_SECRETA[i] : "🔒 Pieza de historia sin encontrar.") + "<br>" +
+          (S.misiones.includes(i + 1) ? "✅ " : "🎯 ") + misionTexto(i + 1))).join("") + "</div>" + volver();
+    } else if (v === "tutorialfin") {
+      h = "<h2>¡Práctica completada!</h2><p>Ya puedes combinar saltos, agacharte y disparar. Puedes repetir la práctica desde el menú.</p>" + B("menu", "Volver al menú", "pri");
     } else if (v === "log") {
-      h = `<h2>Logros ${S.log.length}/${Object.keys(LOG).length}</h2>` + parr(Object.keys(LOG).map(id => (S.log.includes(id) ? "🏆 " : "🔒 ") + LOG[id][0] + ": " + LOG[id][1])) + B("volver", "← Volver");
+      h = cabecera("REGISTRO DE HAZAÑAS", "Logros", "Cada paso de Chispa deja huella en Lumen.") +
+        `<div class="ms-resumen"><span>LOGROS CONSEGUIDOS</span><strong>${S.log.length} / ${Object.keys(LOG).length}</strong></div><div class="ms-lista">` +
+        Object.keys(LOG).map(id => tarjeta(S.log.includes(id) ? "🏆" : "🔒", LOG[id][0], LOG[id][1], S.log.includes(id) ? "CONSEGUIDO" : "PENDIENTE", S.log.includes(id) ? "completada" : "bloqueada")).join("") + "</div>" + volver();
     } else if (v === "historia") {
-      h = ILU.intro + "<h2>Chispa y el Núcleo Solar</h2>" + parr(INTRO) + B("comenzar", "Comenzar la aventura", "pri");
+      h = cabecera("LA HISTORIA", "Chispa y el Núcleo Solar", "Una guardiana. Una ciudad. Una última luz.") + ILU.intro +
+        `<div class="ms-historia">` + parr(INTRO) + "</div>" + B("comenzar", "Comenzar la aventura", "pri");
     } else if (v === "res") {
       h = d.gana ? `<h2>¡Región superada!</h2><p class='est'>${"★".repeat(d.e)}${"☆".repeat(3 - d.e)}</p>` + (nivel < 10 ? B("sig", "Siguiente región", "pri") : "") + B("reiniciar", "Repetir") + B("menu", "Menú")
         : "<h2>Chispa se apagó…</h2><p>No te rindas: cada intento te enseña el camino.</p>" + B("reiniciar", "Reintentar", "pri") + B("menu", "Menú");
@@ -609,6 +1184,7 @@
       h = ILU.final + "<h2>La luz volvió</h2>" + parr(FINAL) + `<p class='est'>${estr(10)}</p>` + B("menu", "Volver al menú", "pri");
     }
     cont.innerHTML = h;
+    if (cambioVista) { cont.scrollTop = 0; menu.scrollTop = 0; }
   }
   function escena(n) { esc = n; vista("escena"); }
 
@@ -617,14 +1193,34 @@
     else if (a === "jugar") { if (!S.intro) { S.intro = 1; guardar(); vista("historia"); } else escena(S.niv); }
     else if (a === "comenzar") escena(S.niv);
     else if (a === "hist") vista("historia");
-    else if (a === "reg" || a === "opc" || a === "log") vista(a);
+    else if (a === "reg" || a === "opc" || a === "log" || a === "companeros" || a === "secretos" || a === "personalizar" || a === "habilidades" || a === "supervivencia") vista(a);
     else if (a === "volver") vista("principal");
-    else if (a === "menu") { modo = "menu"; vista("principal"); }
+    else if (a === "menu") { modo = "menu"; tutorial = -1; sost = false; disp = false; agacha = false; vista("principal"); }
+    else if (a === "practica") { const previo = S.niv; empezar(1); S.niv = previo; poderTiempo = 0; tutorial = 0; }
     else if (/^n\d+$/.test(a)) { const n = +a.slice(1); if (n <= S.des) escena(n); }
     else if (a === "adelante") empezar(esc);
-    else if (a === "reiniciar") empezar(nivel);
+    else if (a === "reiniciar") empezar(nivel, supervivencia);
+    else if (a === "iniciarSupervivencia") empezar(1, true);
     else if (a === "sig") escena(nivel + 1);
     else if (a === "dif") { S.dif = (S.dif + 1) % 3; guardar(); vista("opc"); }
+    else if (a === "ctltam" || a === "ctlpos") {
+      if (a === "ctltam") S.ctlTam = (S.ctlTam + 1) % 3; else S.ctlPos = (S.ctlPos + 1) % 3;
+      aplicarControles(); if (!guardar()) toast("No se pudieron guardar los controles"); vista("opc");
+    }
+    else if (/^c[0-2]$/.test(a)) {
+      const i = +a[1];
+      if (S.secretos.length < COMPANEROS[i].requiere) toast("Necesitas " + COMPANEROS[i].requiere + " piezas de historia");
+      else { S.companero = i; if (!guardar()) toast("No se pudo guardar el compañero"); vista("companeros"); }
+    }
+    else if (/^(ac|es)[0-3]$/.test(a)) {
+      const i = +a[2], requerido = [0, 3, 5, 8][i];
+      if (S.des < requerido) toast("Desbloquea la región " + requerido);
+      else {
+        if (a.startsWith("ac")) S.accesorio = i; else S.estela = i;
+        if (!guardar()) toast("No se pudo guardar la personalización");
+        vista("personalizar");
+      }
+    }
     else if (a === "mus") { S.mus = !S.mus; guardar(); vista("opc"); }
     else if (a === "tienda") vista("tienda");
     else if (/^m\d$/.test(a)) comprar(+a[1], 0);
@@ -637,7 +1233,7 @@
 
   // ---------- 8. CONTROLES ----------
   function alternar() {
-    if (modo === "jugando") { modo = "pausa"; vista("principal"); }
+    if (modo === "jugando") { modo = "pausa"; sost = false; disp = false; agacha = false; vista("principal"); }
     else if (modo === "pausa") { menu.hidden = true; modo = "jugando"; }
   }
   function boton(el, on, off) {
@@ -675,11 +1271,21 @@
     if (nueva === H) return;
     const d = (nueva - 70) - SUELO;             // todo lo que ya existe se mueve junto con el suelo
     py += d; obs.forEach(o => { o.y += d; }); mon.forEach(m => { m.y += d; }); plats.forEach(p => { p.y += d; });
+    if (secreto) secreto.y += d;
     bal.forEach(b => { b.y += d; }); balE.forEach(b => { b.y += d; }); if (jefe) jefe.y += d;
     H = nueva; SUELO = H - 70; cv.height = H;
   }
   addEventListener("resize", ajustar);
   addEventListener("orientationchange", () => setTimeout(ajustar, 200));
   ajustar();
-  vista("principal");
+  aplicarControles();
   requestAnimationFrame(bucle);
+  function prepararJuego() {
+    setTimeout(() => {
+      $("juego").hidden = false;
+      vista("principal");
+      $("carga").hidden = true;
+    }, 1400);
+  }
+  if (document.readyState === "complete") prepararJuego();
+  else addEventListener("load", prepararJuego, { once: true });

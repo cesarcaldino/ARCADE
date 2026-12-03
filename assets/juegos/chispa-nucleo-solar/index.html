@@ -7,7 +7,18 @@
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body oncontextmenu="return false">
-<div id="juego">
+<div id="carga" role="status" aria-live="polite">
+  <div class="carga__contenido">
+    <p class="carga__etiqueta">SISTEMA LUMEN // INICIANDO</p>
+    <div class="carga__nucleo" aria-hidden="true"><span></span></div>
+    <h1>CHISPA <span>Y EL NÚCLEO SOLAR</span></h1>
+    <p class="carga__mensaje">Preparando la ciudad de Lumen…</p>
+    <div class="carga__progreso" aria-hidden="true"><span></span></div>
+    <p class="carga__ayuda">Si la pantalla no avanza, recarga el juego.</p>
+    <noscript><p>Activa JavaScript para iniciar el juego.</p></noscript>
+  </div>
+</div>
+<div id="juego" hidden>
   <canvas id="c" width="640" height="320" aria-label="Escenario del juego"></canvas>
   <button id="bMenu" aria-label="Menú">☰</button>
   <div id="ctl">
