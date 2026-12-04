@@ -30,6 +30,5 @@ class _VistaJuegoState extends State<VistaJuego> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      WebViewWidget(controller: _controlador);
+  Widget build(BuildContext context) => WebViewWidget(controller: _controlador);
 }

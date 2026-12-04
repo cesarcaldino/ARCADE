@@ -10,28 +10,34 @@ function juego(guardado, estadoDocumento = "loading") {
   const datos = new Map(guardado ? [["chispa", JSON.stringify(guardado)]] : []);
   const estilo = { setProperty() {} };
   const elementos = new Map();
-  const eventos = new Map(), temporizadores = [];
-  const trazos = [], radios = [];
+  const eventos = new Map(), eventosDocumento = new Map(), temporizadores = [];
+  const trazos = [], radios = [], escalas = [], transformaciones = [], textos = [], posicionesTexto = [];
+  let reloj = 0;
   const gradiente = { addColorStop() {} };
   const lienzo = new Proxy({
     createLinearGradient: () => gradiente, createRadialGradient: (...args) => { radios.push(args[5]); return gradiente; },
-    moveTo: (x, y) => trazos.push(["M", x, y]), lineTo: (x, y) => trazos.push(["L", x, y])
+    moveTo: (x, y) => trazos.push(["M", x, y]), lineTo: (x, y) => trazos.push(["L", x, y]),
+    scale: (x, y) => escalas.push([x, y]), setTransform: (...valores) => transformaciones.push(valores),
+    fillText: (texto, x, y, maxWidth) => { textos.push(texto); posicionesTexto.push({ texto, x, y, maxWidth }); }
   }, { get: (objeto, clave) => clave in objeto ? objeto[clave] : () => {} });
   function elemento(id) {
     if (!elementos.has(id)) elementos.set(id, {
-      hidden: id === "juego" || id === "menu", style: estilo, addEventListener() {},
+      hidden: id === "juego" || id === "menu", style: estilo, eventos: new Map(),
+      addEventListener(tipo, fn) { if (!this.eventos.has(tipo)) this.eventos.set(tipo, []); this.eventos.get(tipo).push(fn); },
+      emitir(tipo, evento) { for (const fn of this.eventos.get(tipo) || []) fn(evento); },
+      setPointerCapture(id) { this.punteroCapturado = id; },
       getContext() { return lienzo; }
     });
     return elementos.get(id);
   }
   const contexto = vm.createContext({
-    document: { readyState: estadoDocumento, getElementById: elemento, documentElement: { style: estilo }, addEventListener() {} },
+    document: { readyState: estadoDocumento, getElementById: elemento, documentElement: { style: estilo }, addEventListener(tipo, fn) { eventosDocumento.set(tipo, fn); } },
     localStorage: {
       getItem: clave => datos.get(clave) ?? null,
       setItem: (clave, valor) => datos.set(clave, valor)
     },
-    navigator: {}, window: {}, innerWidth: 640, innerHeight: 320,
-    performance: { now: () => 0 }, addEventListener(tipo, fn) { eventos.set(tipo, fn); }, requestAnimationFrame() {},
+    navigator: {}, window: {}, innerWidth: 640, innerHeight: 320, getComputedStyle: () => ({ paddingBottom: estilo.paddingBottom || "8px" }),
+    performance: { now: () => reloj }, addEventListener(tipo, fn) { eventos.set(tipo, fn); }, requestAnimationFrame() {},
     setTimeout(fn, espera) { temporizadores.push({ fn, espera }); return temporizadores.length; }, clearTimeout() {}, console
   });
   vm.runInContext(codigo, contexto);
@@ -39,10 +45,16 @@ function juego(guardado, estadoDocumento = "loading") {
     ejecutar: expresion => vm.runInContext(expresion, contexto),
     guardado: () => JSON.parse(datos.get("chispa")),
     elemento,
-    evento: tipo => eventos.get(tipo)(),
+    evento: (tipo, dato) => eventos.get(tipo)(dato),
+    eventoDocumento: tipo => eventosDocumento.get(tipo)(),
     terminarEspera: espera => temporizadores.find(t => t.espera === espera).fn(),
     trazos,
     radios,
+    escalas,
+    transformaciones,
+    textos,
+    posicionesTexto,
+    ajustarReloj: tiempo => { reloj = tiempo; },
     limpiarRadios: () => { radios.length = 0; },
     limpiarTrazos: () => { trazos.length = 0; }
   };
@@ -65,6 +77,106 @@ test("la pantalla inicial espera la carga y abre el menú al terminar", () => {
   yaCargado.terminarEspera(1400);
   assert.equal(yaCargado.elemento("carga").hidden, true);
   assert.equal(yaCargado.elemento("menu").hidden, false);
+});
+
+test("el escenario ocupa la pantalla y mantiene a Chispa sobre los controles al girar", () => {
+  const j = juego();
+  j.ejecutar(`empezar(2);
+    obs = [{t: "bicho", x: 400, y: SUELO - 22, base: SUELO - 22, w: 28, h: 22, hp: 1, vx: 0, hop: true, t2: 5, vy2: 0}];
+    armas = [{x: 400, y: SUELO - 22}]; poderes = [{x: 400, y: SUELO - 80, t: 0}];
+    innerWidth = 390; innerHeight = 844; ajustar();`);
+  assert.ok(Math.abs(j.ejecutar("H * innerWidth / W - innerHeight")) < 1);
+  assert.ok(j.ejecutar("SUELO * innerWidth / W <= innerHeight - Math.min(72, Math.max(60, innerWidth * 0.17)) - 14"));
+  assert.equal(j.ejecutar("obs[0].base"), j.ejecutar("SUELO - 22"));
+  assert.equal(j.ejecutar("armas[0].y"), j.ejecutar("SUELO - 22"));
+  assert.equal(j.ejecutar("poderes[0].y"), j.ejecutar("SUELO - 80"));
+  j.ejecutar("act(0.016); innerWidth = 844; innerHeight = 390; ajustar(); act(0.016)");
+  assert.ok(j.ejecutar("SUELO * Math.min(innerWidth / W, innerHeight / H) <= innerHeight - 86"));
+  assert.equal(j.ejecutar("obs[0].y"), j.ejecutar("SUELO - 22"));
+  assert.equal(j.ejecutar("armas[0].y"), j.ejecutar("SUELO - 22"));
+  assert.equal(j.ejecutar("poderes[0].y"), j.ejecutar("SUELO - 80"));
+});
+
+test("el lienzo se adapta a la densidad de pantalla sin cambiar la física", () => {
+  const j = juego();
+  j.ejecutar("innerWidth = 844; innerHeight = 390; window.devicePixelRatio = 2; ajustar(); empezar(1)");
+  const altura = j.ejecutar("H"), suelo = j.ejecutar("SUELO");
+  const escala = j.ejecutar("Math.min(innerWidth / W, innerHeight / H)");
+  assert.ok(Math.abs(j.elemento("c").width - 640 * escala * 2) <= 1);
+  assert.ok(Math.abs(j.elemento("c").height - altura * escala * 2) <= 1);
+  assert.equal(j.transformaciones.at(-1)[0], j.elemento("c").width / 640);
+  assert.equal(j.transformaciones.at(-1)[3], j.elemento("c").height / altura);
+  assert.equal(j.ejecutar("ctx.imageSmoothingEnabled"), false);
+  j.ejecutar("window.devicePixelRatio = 3; ajustar()");
+  assert.equal(j.elemento("c").width, 1920);
+  assert.equal(j.ejecutar("H"), altura);
+  assert.equal(j.ejecutar("SUELO"), suelo);
+  assert.equal(j.ejecutar("py + PH"), suelo);
+  j.ejecutar("innerWidth = 390; innerHeight = 844; ajustar()");
+  assert.ok(j.elemento("c").width * j.elemento("c").height <= 4002000);
+  assert.ok(j.elemento("c").height <= 4096);
+});
+
+test("la cámara vertical acerca el mundo sin alterar la vista horizontal", () => {
+  const j = juego();
+  j.ejecutar("empezar(1); innerWidth = 390; innerHeight = 844; ajustar(); dib()");
+  assert.ok(j.escalas.some(([x, y]) => x === 1.1 && y === 1.1));
+  assert.ok(j.textos.includes("LUMEN // RED DE LUZ"));
+  j.escalas.length = 0; j.textos.length = 0;
+  j.ejecutar("innerWidth = 844; innerHeight = 390; ajustar(); dib()");
+  assert.ok(!j.escalas.some(([x, y]) => x === 1.1 && y === 1.1));
+  assert.ok(!j.textos.includes("LUMEN // RED DE LUZ"));
+});
+
+test("en vertical pide girar y detiene la partida sin reactivar controles al regresar", () => {
+  const j = juego(), tecla = key => ({ key, repeat: false, preventDefault() {} });
+  j.ejecutar("empezar(1); px = 160");
+  j.evento("keydown", tecla("d"));
+  j.ejecutar("bucle(33)");
+  const distancia = j.ejecutar("dist"), tiempo = j.ejecutar("tt");
+  assert.ok(distancia > 0);
+  j.ejecutar("innerWidth = 390; innerHeight = 844; ajustar()");
+  assert.equal(j.elemento("orientacion").hidden, false);
+  assert.equal(j.ejecutar("derecha"), false);
+  j.evento("keydown", tecla("d"));
+  j.elemento("bSalto").emitir("pointerdown", { pointerId: 1, preventDefault() {} });
+  j.ejecutar("bucle(66)");
+  assert.equal(j.ejecutar("dist"), distancia);
+  assert.equal(j.ejecutar("tt"), tiempo);
+  assert.equal(j.ejecutar("derecha || sost"), false);
+  j.ejecutar("innerWidth = 844; innerHeight = 390; ajustar(); bucle(99)");
+  assert.equal(j.elemento("orientacion").hidden, true);
+  assert.equal(j.ejecutar("dist"), distancia);
+  assert.ok(j.ejecutar("tt") > tiempo);
+  j.ejecutar("innerWidth = 640; innerHeight = 640; ajustar()");
+  assert.equal(j.elemento("orientacion").hidden, false);
+  j.ejecutar("alternar(); innerWidth = 390; innerHeight = 844; ajustar(); innerWidth = 844; innerHeight = 390; ajustar()");
+  assert.equal(j.ejecutar('modo === "pausa"'), true);
+});
+
+test("el margen seguro mueve el suelo y los objetos aunque no cambie el tamaño del canvas", () => {
+  const j = juego();
+  j.ejecutar(`innerWidth = 390; innerHeight = 844; ajustar(); empezar(1);
+    armas = [{x: 400, y: SUELO - 22}]; document.documentElement.style.paddingBottom = "32px"; ajustar();`);
+  assert.ok(j.ejecutar("SUELO * innerWidth / W <= innerHeight - Math.min(72, Math.max(60, innerWidth * 0.17)) - 38"));
+  assert.equal(j.ejecutar("py + PH"), j.ejecutar("SUELO"));
+  assert.equal(j.ejecutar("armas[0].y"), j.ejecutar("SUELO - 22"));
+});
+
+test("los indicadores dejan espacio para el botón de regreso del contenedor", () => {
+  const j = juego();
+  for (const [ancho, alto] of [[844, 390], [568, 320], [1000, 320]]) {
+    j.posicionesTexto.length = 0;
+    j.ejecutar(`innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); empezar(1); dib()`);
+    const escala = j.ejecutar("Math.min(innerWidth / W, innerHeight / H)");
+    const margen = (ancho - 640 * escala) / 2;
+    const vidas = j.posicionesTexto.find(t => t.texto === "♥♥♥");
+    const orbes = j.posicionesTexto.find(t => t.texto === "● 0");
+    assert.ok(vidas && orbes);
+    assert.ok(margen + vidas.x * escala >= 64);
+    assert.ok(margen + orbes.x * escala >= 64);
+    assert.ok(vidas.x + vidas.maxWidth < 198);
+  }
 });
 
 test("el menú principal conserva sus acciones y el menú de pausa", () => {
@@ -112,6 +224,21 @@ test("los menús rediseñados conservan navegación, compras, selecciones y esta
   assert.match(j.elemento("cont").innerHTML, /data-a="adelante"/);
   j.ejecutar('acc("volver")');
   assert.equal(j.elemento("cont").className, "caja menu-principal");
+});
+
+test("la tienda revierte compras y selecciones si falla el guardado", () => {
+  const j = juego({ orbes: 100, skins: [0, 1], skin: 0 });
+  j.ejecutar('localStorage.setItem = () => { throw new Error("almacenamiento lleno"); }; comprar(0, 0)');
+  assert.equal(j.ejecutar("S.orbes"), 100);
+  assert.equal(j.ejecutar("S.mej[0]"), 0);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  j.ejecutar("comprar(2, 1)");
+  assert.equal(j.ejecutar("S.orbes"), 100);
+  assert.equal(j.ejecutar("S.skins.includes(2)"), false);
+  assert.equal(j.ejecutar("S.skin"), 0);
+  j.ejecutar("comprar(1, 1)");
+  assert.equal(j.ejecutar("S.skin"), 0);
+  assert.equal(j.guardado().orbes, 100);
 });
 
 test("las vidas se reinician según dificultad y mejoras; el jefe cambia de fase", () => {
@@ -176,7 +303,7 @@ test("un contacto lateral o ascendente no derrota al enemigo", () => {
 
 test("el pisotón exige coincidir horizontalmente en el momento de caer", () => {
   const j = juego();
-  j.ejecutar('empezar(1); obs = [{t: "bicho", x: px + PW - 3, y: SUELO - 60, w: 28, h: 22, hp: 1, vx: 0}]; py = obs[0].y - PH - 2; vy = 200; enS = false; act(0.033)');
+  j.ejecutar('empezar(1); px = 160; derecha = true; obs = [{t: "bicho", x: px + PW - 3, y: SUELO - 60, w: 28, h: 22, hp: 1, vx: 0}]; py = obs[0].y - PH - 2; vy = 200; enS = false; act(0.033)');
   assert.equal(j.ejecutar("obs.length"), 1);
   assert.equal(j.ejecutar("vidas"), 2);
 });
@@ -193,6 +320,57 @@ test("pisar obstáculos o jefes no los destruye", () => {
     assert.equal(j.ejecutar("jefe.hp"), j.ejecutar("jefe.hpMax"));
     assert.equal(j.ejecutar("vidas"), 2);
   }
+// ------------------------------------------------------------
+// Weapon usage analytics tests
+// ------------------------------------------------------------
+test("registrarWeapon defends against undefined/null/empty keys", () => {
+  const j = juego();
+  // Undefined weapon
+  j.ejecutar('registrarWeapon(undefined); registrarWeapon(undefined);');
+  let usage = j.ejecutar('getWeaponUsage()');
+  assert.equal(usage.basic, 2);
+  // Null weapon
+  j.ejecutar('registrarWeapon(null);');
+  usage = j.ejecutar('getWeaponUsage()');
+  assert.equal(usage.basic, 3);
+  // Empty-string name
+  j.ejecutar('registrarWeapon({n:""});');
+  usage = j.ejecutar('getWeaponUsage()');
+  assert.equal(usage.basic, 4);
+});
+
+test("weapon usage increments correctly for each weapon", () => {
+  const j = juego();
+  const counts = {};
+  const armCount = j.ejecutar('ARMAS.length');
+  for (let i = 0; i < armCount; i++) {
+    const arma = j.ejecutar(`ARMAS[${i}]`);
+    j.ejecutar(`arma = ARMAS[${i}]; disparar();`);
+    const key = arma.n;
+    counts[key] = (counts[key] || 0) + 1;
+    const usage = j.ejecutar('getWeaponUsage()');
+    assert.equal(usage[key], counts[key]);
+  }
+});
+
+test("weapon usage persists after saving and reloading", () => {
+  const j = juego();
+  j.ejecutar(`arma = ARMAS[3]; disparar(); disparar();`);
+  const usageBefore = j.ejecutar('getWeaponUsage()');
+  j.ejecutar('guardar();');
+  const saved = j.guardado();
+  const jReload = juego(saved);
+  const usageAfter = jReload.ejecutar('getWeaponUsage()');
+  assert.deepEqual(JSON.parse(JSON.stringify(usageAfter)), JSON.parse(JSON.stringify(usageBefore)));
+});
+
+test("compatibility with old saves lacking weaponUsage", () => {
+  const arma0 = juego().ejecutar('ARMAS[0]');
+  const oldState = { orbes: 10, arma: arma0 };
+  const jOld = juego(oldState);
+  const usageOld = jOld.ejecutar('getWeaponUsage()');
+  assert.deepEqual(JSON.parse(JSON.stringify(usageOld)), {});
+});
 });
 
 test("las misiones verifican sus condiciones y solo premian una vez", () => {
@@ -254,12 +432,197 @@ test("la bifurcación ofrece plataformas con premios y el compañero atrae orbes
 
 test("la práctica guía los controles sin alterar la región ni contar saltos", () => {
   const j = juego({ niv: 4, jumps: 20 });
-  j.ejecutar('acc("practica"); sp = 0.12; act(0.016); sp = 0.12; act(0.016)');
-  assert.equal(j.ejecutar("tutorial"), 2);
+  j.ejecutar('acc("practica"); derecha = true; act(0.016); derecha = false; sp = 0.12; act(0.016); sp = 0.12; act(0.016)');
+  assert.equal(j.ejecutar("tutorial"), 3);
   j.ejecutar("py = SUELO - PH; vy = 0; enS = true; agacha = true; act(0.016); disp = true; act(0.016)");
   assert.equal(j.ejecutar("modo"), "menu");
   assert.equal(j.ejecutar("S.niv"), 4);
   assert.equal(j.ejecutar("S.jumps"), 20);
+});
+
+test("el movimiento y la cámara responden a la dirección en ambas orientaciones", () => {
+  for (const [ancho, alto] of [[390, 844], [844, 390]]) {
+    const j = juego();
+    j.ejecutar(`innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); empezar(1); prox = Infinity; mon = [{x: 400, y: SUELO - 20}]; act(0.1)`);
+    assert.equal(j.ejecutar("px"), 90);
+    assert.equal(j.ejecutar("dist"), 0);
+    assert.equal(j.ejecutar("mon[0].x"), 400);
+    j.ejecutar("derecha = true; act(0.5)");
+    assert.equal(j.ejecutar("px"), 160);
+    assert.ok(j.ejecutar("dist") > 0);
+    const distancia = j.ejecutar("dist"), moneda = j.ejecutar("mon[0].x");
+    j.ejecutar("derecha = false; izquierda = true; act(0.5)");
+    assert.ok(j.ejecutar("px") < 160);
+    assert.equal(j.ejecutar("dist"), distancia);
+    assert.equal(j.ejecutar("mon[0].x"), moneda);
+    j.ejecutar("act(2)");
+    assert.equal(j.ejecutar("px"), 30);
+  }
+});
+
+test("teclado y multitáctil permiten combinar acciones y se limpian al pausar", () => {
+  const j = juego(), tecla = key => ({ key, repeat: false, preventDefault() {} });
+  const puntero = pointerId => ({ pointerId, clientY: 100, preventDefault() {} });
+  j.ejecutar("empezar(1)");
+  j.evento("keydown", tecla("d"));
+  j.evento("keydown", tecla("ArrowRight"));
+  j.elemento("bDer").emitir("pointerdown", puntero(1));
+  j.elemento("bSalto").emitir("pointerdown", puntero(2));
+  j.elemento("bDisp").emitir("pointerdown", puntero(3));
+  assert.equal(j.ejecutar("derecha && sost && disp && sp > 0"), true);
+  j.evento("keyup", tecla("d"));
+  j.evento("keyup", tecla("ArrowRight"));
+  assert.equal(j.ejecutar("derecha"), true);
+  j.elemento("bDer").emitir("pointercancel", puntero(1));
+  assert.equal(j.ejecutar("derecha"), false);
+  j.evento("keydown", tecla("a"));
+  j.ejecutar("alternar(); alternar()");
+  assert.equal(j.ejecutar("izquierda || derecha || sost || disp || agacha || sp > 0"), false);
+  j.elemento("bDisp").emitir("pointermove", { pointerId: 3, clientY: 150 });
+  assert.equal(j.ejecutar("agacha"), false);
+  j.evento("keydown", tecla("d"));
+  j.evento("blur");
+  assert.equal(j.ejecutar('modo === "pausa" && !derecha'), true);
+});
+
+test("un toque breve de disparo no se pierde entre cuadros", () => {
+  const j = juego(), tecla = key => ({ key, repeat: false, preventDefault() {} });
+  j.ejecutar("empezar(1)");
+  j.evento("keydown", tecla("x"));
+  j.evento("keyup", tecla("x"));
+  j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("bal.length"), 1);
+  j.ejecutar("alternar(); alternar(); act(0.3)");
+  assert.equal(j.ejecutar("bal.length"), 1);
+});
+
+test("deslizar desde disparar mantiene la captura y permite agacharse fuera del botón", () => {
+  const j = juego(), disparo = j.elemento("bDisp");
+  j.ejecutar("empezar(1)");
+  disparo.emitir("pointerdown", { pointerId: 7, clientY: 100, isTrusted: true, preventDefault() {} });
+  assert.equal(disparo.punteroCapturado, 7);
+  disparo.emitir("pointermove", { pointerId: 7, clientY: 140 });
+  assert.equal(j.ejecutar("disp && agacha"), true);
+  disparo.emitir("pointerup", { pointerId: 7 });
+  assert.equal(j.ejecutar("disp || agacha"), false);
+});
+
+test("los disparos avanzan, los proyectiles enemigos siguen la cámara y los jefes atacan", () => {
+  const j = juego();
+  j.ejecutar(`empezar(1); prox = Infinity; px = 160; derecha = true;
+    bal = [{x: 300, y: 10, vx: 640, dm: 1}]; balE = [{x: 400, y: 10, vx: -260}]; act(0.1)`);
+  assert.ok(Math.abs(j.ejecutar("bal[0].x") - 364) < 0.001);
+  assert.ok(Math.abs(j.ejecutar("balE[0].x") - (400 + (-260 - j.ejecutar("vel")) * 0.1)) < 0.001);
+  j.ejecutar("empezar(1); jefe = nuevoJefe(); jefe.x = 500; jefe.cd = 0; act(0.016)");
+  assert.equal(j.ejecutar("dist"), 0);
+  assert.ok(j.ejecutar("balE.length") > 0);
+  j.ejecutar("jefe = null; bandera = {x: px + PW + 10}; px = 160; bandera.x = px + PW + 10; derecha = true; act(0.1)");
+  assert.equal(j.ejecutar("modo"), "fin");
+});
+
+test("las armas avanzan incluso al correr y el rayo permanece ligado al escenario", () => {
+  for (const [nivel, dificultad] of [[5, 2], [6, 1], [9, 2]]) {
+    const j = juego({ son: false, mus: false, dif: dificultad });
+    j.ejecutar(`empezar(${nivel}); px = 160; derecha = true; sost = true; holdT = 1;
+      arma = ARMAS[${nivel - 1}]; mun = 10; disparar()`);
+    const anterior = j.ejecutar("bal[0].x");
+    j.ejecutar("act(0.033)");
+    assert.ok(j.ejecutar("bal[0].x") > anterior, `región ${nivel}`);
+  }
+  const j = juego({ son: false, mus: false });
+  j.ejecutar("empezar(7); px = 160; derecha = true; arma = ARMAS[6]; mun = 1; disparar()");
+  const anterior = j.ejecutar("bal[0].x");
+  j.ejecutar("act(0.033)");
+  assert.ok(j.ejecutar("bal[0].x") < anterior);
+});
+
+test("un proyectil rápido alcanza a Chispa entre cuadros sin alcanzar trayectorias lejanas", () => {
+  for (const [altura, vidasEsperadas] of [[-20, 1], [-80, 2]]) {
+    const j = juego({ son: false, mus: false, dif: 2 });
+    j.ejecutar(`empezar(9); px = 160; derecha = true; sost = true; holdT = 1;
+      balE = [{x: 188, y: SUELO + ${altura}, vx: -365}]; act(0.033)`);
+    assert.equal(j.ejecutar("vidas"), vidasEsperadas);
+  }
+});
+
+test("los disparos rápidos siguen alcanzando enemigos durante persecuciones", () => {
+  const j = juego({ son: false, mus: false, dif: 2 });
+  j.ejecutar(`empezar(9); px = 160; derecha = true; sost = true; holdT = 1;
+    tt = Math.PI / 1.8; evento = {tipo: "persecucion", hasta: 100};
+    obs = [{t: "bicho", x: 220, y: SUELO - 22, w: 28, h: 22, hp: 1, vx: 130}];
+    bal = [{x: 200, y: SUELO - 15, vx: 700, dm: 1}]; bucle(33)`);
+  assert.equal(j.ejecutar("kills"), 1);
+});
+
+test("la dificultad del intento permanece coherente hasta reiniciar", () => {
+  const j = juego({ son: false, mus: false, dif: 1 });
+  j.ejecutar('empezar(3); alternar(); acc("opc"); acc("dif")');
+  assert.match(j.elemento("cont").innerHTML, /al comenzar o reiniciar una partida/);
+  assert.equal(j.ejecutar("S.dif"), 2);
+  assert.equal(j.ejecutar("vidas"), 3);
+  assert.equal(j.ejecutar("vel"), 245);
+  assert.equal(j.ejecutar("nuevoJefe(false).hp"), 12);
+  j.ejecutar('acc("reiniciar")');
+  assert.equal(j.ejecutar("vidas"), 2);
+  assert.equal(j.ejecutar("nuevoJefe(false).hp"), 15);
+});
+
+test("plataformas y huecos se detectan en su posición tras mover la cámara", () => {
+  const j = juego();
+  j.ejecutar(`empezar(1); prox = Infinity; px = 160; derecha = true;
+    plats = [{x: px + PW + 5, y: SUELO - 80, w: 100}];
+    py = plats[0].y - PH - 1; vy = 100; enS = false; act(0.1)`);
+  assert.equal(j.ejecutar("py + PH"), j.ejecutar("plats[0].y"));
+  j.ejecutar(`empezar(1); prox = Infinity; px = 160; derecha = true;
+    obs = [{t: "hueco", x: px + 15, y: SUELO, w: 110, h: 0, hp: 99, vx: 0}]; act(0.1)`);
+  assert.ok(j.ejecutar("py > SUELO - PH"));
+});
+
+test("cada ruta alta es distinta y varía entre intentos sin alterar su identidad", () => {
+  const rutas = new Set();
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    const j = juego();
+    j.ejecutar(`Math.random = () => 0; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
+    const primera = JSON.parse(j.ejecutar("JSON.stringify(plats.filter(p => p.alta).map(p => [p.pasoAlta, p.w, p.x]))"));
+    j.ejecutar(`Math.random = () => 0.999; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
+    const segunda = JSON.parse(j.ejecutar("JSON.stringify(plats.filter(p => p.alta).map(p => [p.pasoAlta, p.w, p.x]))"));
+    assert.notDeepEqual(primera, segunda, `variación en región ${nivel}`);
+    assert.deepEqual(primera.map(p => p[0]), segunda.map(p => p[0]));
+    rutas.add(primera.map(p => p[0]).join(","));
+  }
+  assert.equal(rutas.size, 10);
+});
+
+test("las plataformas de cada ruta alta se pueden alcanzar y se adaptan al girar", () => {
+  for (const [ancho, alto] of [[390, 844], [844, 390]]) for (let nivel = 1; nivel <= 10; nivel++) for (const azar of [0, 0.999]) for (let dificultad = 0; dificultad <= 2; dificultad++) {
+    const j = juego();
+    j.ejecutar(`Math.random = () => ${azar}; innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); S.dif = ${dificultad}; empezar(${nivel});
+      prox = Infinity; dist = meta * 0.25; act(0); dist = 0; forkHasta = Infinity;
+      obs = []; mon = []; poderes = []; px = 160; derecha = true;
+      plats = plats.filter(p => p.alta);
+      const desplazamiento = plats.find(p => p.indiceAlta === 0).x - 210;
+      plats.filter(p => p.alta).forEach(p => { p.x -= desplazamiento; });`);
+    for (let i = 0; i < 5; i++) {
+      j.ejecutar("derecha = true");
+      if (i > 0) {
+        for (let t = 0; t < 100 && j.ejecutar(`px + 20 < plats.find(p => p.indiceAlta === ${i - 1}).x + plats.find(p => p.indiceAlta === ${i - 1}).w - 15`); t++) j.ejecutar("act(0.016)");
+        assert.equal(j.ejecutar("enS"), true, `antes del salto ${i}, región ${nivel}`);
+      }
+      j.ejecutar("sp = 0.12");
+      let llegada = false;
+      for (let t = 0; t < 100; t++) {
+        j.ejecutar(`derecha = plats.some(p => p.indiceAlta === ${i} && p.x > px + PW - 12)`);
+        j.ejecutar("act(0.016)");
+        if (j.ejecutar(`enS && plats.some(p => p.indiceAlta === ${i} && Math.abs(py + PH - p.y) < 1)`)) { llegada = true; break; }
+      }
+      assert.equal(llegada, true, `plataforma ${i}, región ${nivel}, dificultad ${dificultad}, ${ancho}x${alto}, azar ${azar}`);
+    }
+    if (alto > ancho) {
+      j.ejecutar("derecha = false; innerWidth = 844; innerHeight = 390; ajustar()");
+      assert.ok(j.ejecutar("py >= 0"));
+      assert.ok(j.ejecutar("Math.abs(py + PH - plats.find(p => p.indiceAlta === 4).y) < 1"));
+    }
+  }
 });
 
 test("cada región alterna todos sus obstáculos sin repeticiones consecutivas", () => {
@@ -273,6 +636,66 @@ test("cada región alterna todos sus obstáculos sin repeticiones consecutivas",
     }
     for (let i = 0; i < 3; i++) {
       assert.deepEqual(secuencia.slice(i * tipos.length, (i + 1) * tipos.length).sort(), tipos.slice().sort(), `región ${nivel}`);
+    }
+  }
+});
+
+test("cada región genera intentos diferentes, conserva sus tipos y alterna tramos con descansos", () => {
+  const j = juego();
+  function simular(nivel, semilla) {
+    return JSON.parse(j.ejecutar(`JSON.stringify((() => {
+      let semilla = ${semilla};
+      Math.random = () => { semilla = (Math.imul(1664525, semilla) + 1013904223) >>> 0; return semilla / 4294967296; };
+      empezar(${nivel}); meta = 1e9; miniHecho = true; forkHecho = true;
+      reparacion = {x: -10000, hecha: true}; secretoCreado = true;
+      proxPoder = Infinity; proxArma = Infinity; proxPl = Infinity; proximoEvento = Infinity;
+      const resultado = [];
+      for (let i = 0; i < 60; i++) {
+        obs = []; dist = prox; act(0);
+        resultado.push({tipos: obs.map(o => o.t), posiciones: obs.map(o => o.x), distancia: prox - dist, tramo: tramoActual.n});
+      }
+      return {resultado, tipos: cfg.t, originales: NIV[${nivel - 1}].t, vel};
+    })())`));
+  }
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    const a = simular(nivel, 100 + nivel), b = simular(nivel, 200 + nivel);
+    assert.ok(a.tipos.length > a.originales.length, `variedad en región ${nivel}`);
+    assert.equal(new Set(a.tipos).size, a.tipos.length);
+    assert.ok(a.originales.every(tipo => a.tipos.includes(tipo)));
+    assert.notDeepEqual(a.resultado.map(t => t.tipos), b.resultado.map(t => t.tipos), `intentos de región ${nivel}`);
+    assert.deepEqual(new Set(a.resultado.map(t => t.tramo)), new Set(["calma", "normal", "intenso"]));
+    let anterior, tramoAnterior;
+    for (const tanda of a.resultado) {
+      assert.ok(tanda.distancia >= a.vel * 1.1 - 1e-8);
+      if (tanda.tipos.length === 2) {
+        const separacion = tanda.posiciones[1] - tanda.posiciones[0];
+        assert.ok(separacion >= 170 && separacion <= 210);
+        assert.ok(tanda.distancia >= separacion + a.vel * 1.25 - 1e-8);
+      }
+      for (const tipo of tanda.tipos) {
+        assert.notEqual(tipo, anterior, `repetición en región ${nivel}`);
+        anterior = tipo;
+      }
+      if (tramoAnterior === "intenso" && tanda.tramo !== tramoAnterior) assert.equal(tanda.tramo, "calma");
+      tramoAnterior = tanda.tramo;
+    }
+  }
+});
+
+test("los tramos tranquilos separan más los obstáculos sin cambiar la dificultad elegida", () => {
+  const j = juego();
+  for (let dificultad = 0; dificultad < 3; dificultad++) {
+    for (let nivel = 1; nivel <= 10; nivel++) {
+      const distancia = indice => j.ejecutar(`(() => {
+        S.dif = ${dificultad}; empezar(${nivel}); Math.random = () => 0.99; meta = 1e9;
+        miniHecho = true; forkHecho = true; reparacion = {x: -10000, hecha: true}; secretoCreado = true;
+        tramoActual = TRAMOS[${indice}]; tandasTramo = 1; bolsaObstaculos = ["pico"]; dist = 0; prox = 0;
+        act(0); return prox;
+      })()`);
+      const calma = distancia(0), intenso = distancia(2);
+      assert.ok(calma > intenso, `región ${nivel}, dificultad ${dificultad}`);
+      assert.equal(j.ejecutar("vidas"), j.ejecutar(`DIF[${dificultad}].l`));
+      assert.equal(j.ejecutar("vel"), j.ejecutar(`NIV[${nivel - 1}].v * DIF[${dificultad}].v`));
     }
   }
 });
@@ -325,7 +748,7 @@ test("las minas son destructibles y las sierras son obstáculos móviles", () =>
   assert.equal(j.ejecutar("combo"), 0);
   j.ejecutar('empezar(5); aparecer(0, "sierra")');
   const x = j.ejecutar("obs[0].x");
-  j.ejecutar("act(0.1)");
+  j.ejecutar("px = 160; derecha = true; act(0.1)");
   assert.ok(j.ejecutar("obs[0].x") < x - j.ejecutar("vel") * 0.1);
 });
 
@@ -350,6 +773,37 @@ test("un cohete que alcanza el borde del punto débil daña al jefe", () => {
   const j = juego();
   j.ejecutar("empezar(1); jefe = nuevoJefe(false); jefe.x = 400; jefe.hp = jefe.hpMax = 50; const p = puntoDebil(jefe); bal = [{x: p.x - 6, y: p.y - 3, vx: 0, dm: 4, coh: 1, w: 14, h: 8}]; act(0)");
   assert.equal(j.ejecutar("jefe.hp"), 46);
+});
+
+test("el avance de la región se detiene durante el combate y continúa después", () => {
+  const j = juego({ son: false });
+  j.ejecutar("empezar(1); miniHecho = true; dist = meta * 0.5; prox = Infinity; px = 160; derecha = true; jefe = nuevoJefe(true); jefe.cd = Infinity");
+  const distancia = j.ejecutar("dist");
+  j.ejecutar("for (let i = 0; i < 1000; i++) act(0.033)");
+  assert.equal(j.ejecutar("dist"), distancia);
+  assert.equal(j.ejecutar("jefe.mini"), true);
+  j.ejecutar("danarJefe(999); congelar = 0; act(0.033)");
+  assert.ok(j.ejecutar("dist") > distancia);
+  assert.equal(j.ejecutar("jefe"), null);
+});
+
+test("el premio del vigía no cuenta como orbes recogidos para las estrellas", () => {
+  const j = juego({ son: false });
+  j.ejecutar('empezar(1); monSp = 10; mon = [{x:px+10,y:py+15},{x:px+15,y:py+15}]; act(0); jefe = nuevoJefe(true); danarJefe(999); fin(true)');
+  assert.equal(j.ejecutar("orbesRecogidos"), 2);
+  assert.equal(j.ejecutar("monTom"), 7);
+  assert.equal(j.ejecutar("S.est[1]"), 2);
+  j.ejecutar("empezar(1); monSp = 10; orbesRecogidos = 7; fin(true)");
+  assert.equal(j.ejecutar("S.est[1]"), 3);
+});
+
+test("un golpe mortal no recoge premios después de guardar la partida", () => {
+  const j = juego({ son: false });
+  j.ejecutar('empezar(1); vidas = 1; monSp = 1; obs = [{t:"pico",x:px,y:SUELO-24,w:28,h:24,hp:99,vx:0}]; mon = [{x:px+10,y:py+15}]; act(0)');
+  assert.equal(j.ejecutar("modo"), "fin");
+  assert.equal(j.ejecutar("S.orbes"), 0);
+  assert.equal(j.ejecutar("orbesRecogidos"), 0);
+  assert.equal(j.guardado().orbes, 0);
 });
 
 test("cada jefe final desbloquea su poder para la siguiente región, incluso el último", () => {
@@ -398,7 +852,7 @@ test("los poderes temporales aplican sus efectos y dejan de funcionar al expirar
   assert.equal(j.ejecutar("balE.length"), 0);
   j.ejecutar('empezar(1); poderJefe = 8; poderTiempo = 2; obs = [{t: "bicho", x: px + 30, y: py, w: 28, h: 22, hp: 1, vx: 0}]; act(0)');
   assert.equal(j.ejecutar("obs.length"), 0);
-  j.ejecutar("empezar(1); poderJefe = 9; poderTiempo = 2; act(0.1)");
+  j.ejecutar("empezar(1); poderJefe = 9; poderTiempo = 2; px = 160; derecha = true; act(0.1)");
   assert.ok(Math.abs(j.ejecutar("dist - vel * 0.08")) < 0.0001);
   j.ejecutar("empezar(1); poderJefe = 10; poderTiempo = 2; golpe()");
   assert.equal(j.ejecutar("vidas"), 3);
@@ -408,7 +862,7 @@ test("los poderes temporales aplican sus efectos y dejan de funcionar al expirar
 
 test("supervivencia conserva regiones y estrellas y guarda el mejor tiempo", () => {
   const j = juego({ niv: 4, des: 5, est: { 1: 3 }, jefesVencidos: [10], son: false });
-  j.ejecutar('acc("iniciarSupervivencia"); tt = 43.9; fin(false)');
+  j.ejecutar('acc("iniciarSupervivencia"); tiempoSupervivencia = 43.9; fin(false)');
   assert.equal(j.ejecutar("S.niv"), 4);
   assert.equal(j.ejecutar("S.des"), 5);
   assert.equal(j.ejecutar("S.est[1]"), 3);
@@ -416,12 +870,65 @@ test("supervivencia conserva regiones y estrellas y guarda el mejor tiempo", () 
   assert.equal(j.guardado().recordSupervivencia, 43);
   j.terminarEspera(700);
   assert.match(j.elemento("cont").innerHTML, /Tiempo: 43 segundos/);
-  j.ejecutar('acc("iniciarSupervivencia"); tt = 10; fin(false)');
+  j.ejecutar('acc("iniciarSupervivencia"); tiempoSupervivencia = 10; fin(false)');
   assert.equal(j.guardado().recordSupervivencia, 43);
   j.ejecutar('acc("reiniciar")');
   assert.equal(j.ejecutar("supervivencia"), true);
   j.ejecutar("empezar(4)");
   assert.equal(j.ejecutar("supervivencia"), false);
+});
+
+test("supervivencia avanza y genera obstáculos aunque Chispa permanezca quieta", () => {
+  const j = juego({ son: false });
+  j.ejecutar("empezar(1, true); for (let i = 0; i < 70; i++) act(0.033)");
+  assert.equal(j.ejecutar("px"), 90);
+  assert.ok(j.ejecutar("dist") > 0);
+  assert.ok(j.ejecutar("obs.length") > 0);
+  const x = j.ejecutar("obs[0].x");
+  j.ejecutar("act(0.033)");
+  assert.ok(j.ejecutar("obs[0].x") < x);
+  j.ejecutar("izquierda = true; act(0.033)");
+  assert.ok(j.ejecutar("px") < 90);
+});
+
+test("el récord de supervivencia usa tiempo real y excluye pausas y orientación vertical", () => {
+  const j = juego({ son: false });
+  j.ejecutar("empezar(1, true); inv = Infinity; for (let i = 1; i <= 200; i++) bucle(i * 50)");
+  assert.ok(Math.abs(j.ejecutar("tiempoSupervivencia") - 10) < 0.001);
+  assert.ok(Math.abs(j.ejecutar("tt") - 10) < 0.001);
+  j.ajustarReloj(10000);
+  j.ejecutar("alternar(); bucle(15000)");
+  j.ajustarReloj(15000);
+  j.ejecutar("alternar(); bucle(15050)");
+  j.ajustarReloj(15050);
+  j.ejecutar("innerWidth = 390; innerHeight = 844; ajustar(); bucle(20000)");
+  j.ajustarReloj(20000);
+  j.ejecutar("innerWidth = 844; innerHeight = 390; ajustar(); bucle(20050)");
+  assert.ok(Math.abs(j.ejecutar("tiempoSupervivencia") - 10.1) < 0.001);
+  j.ejecutar("fin(false)");
+  assert.equal(j.guardado().recordSupervivencia, 10);
+  j.ejecutar("empezar(1, true)");
+  assert.equal(j.ejecutar("tiempoSupervivencia"), 0);
+});
+
+test("una interrupción larga pausa supervivencia en lugar de simular tiempo sin control", () => {
+  const j = juego({ son: false });
+  j.ejecutar("empezar(1, true); bucle(2000)");
+  assert.equal(j.ejecutar("modo"), "pausa");
+  assert.equal(j.ejecutar("tiempoSupervivencia"), 0);
+  assert.match(j.elemento("toast").textContent, /interrupción/);
+});
+
+test("la campaña mantiene el ritmo con pocos cuadros y pausa interrupciones largas", () => {
+  for (const fps of [15, 60]) {
+    const j = juego({ son: false, mus: false });
+    j.ejecutar(`empezar(1); px = 160; derecha = true; for (let i = 1; i <= ${fps}; i++) bucle(i * 1000 / ${fps})`);
+    assert.ok(Math.abs(j.ejecutar("tt") - 1) < 0.001);
+    assert.ok(Math.abs(j.ejecutar("dist") - 220) < 0.001);
+    j.ejecutar("bucle(2500)");
+    assert.equal(j.ejecutar("modo"), "pausa");
+    assert.match(j.elemento("toast").textContent, /interrupción/);
+  }
 });
 
 test("eventos, ruta arriesgada y personalización se integran sin alterar el progreso guardado", () => {
@@ -465,4 +972,6 @@ test("la música acelera en persecuciones y jefes y respeta la opción de músic
   assert.equal(j.ejecutar("notasPrueba"), 2);
   j.ejecutar("S.mus = false; mt = 0; act(1)");
   assert.equal(j.ejecutar("notasPrueba"), 2);
+  j.ejecutar("S.mus = true; S.son = false; mt = 0; act(1)");
+  assert.equal(j.ejecutar("notasPrueba"), 3);
 });

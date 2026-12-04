@@ -12,12 +12,35 @@
     { n: "Zona Roja", v: 315, g: 1.55, t: ["pico", "hueco", "bicho", "dron", "caja", "torreta", "laser", "sierra"], h: 0, viento: 1, lava: 1, e: "Todo el peligro de la ciudad junto, bajo un cielo rojo.", r: "Viento, lava, láseres y sierras. ¡Aguanta hasta la bandera!" },
     { n: "Núcleo Solar", v: 260, g: 1.7, jefe: true, t: ["dron", "bicho", "hueco", "portal", "mina"], h: 45, plat: 1, lava: 1, e: "En la cima de la torre, el Gran Apagón custodia el Núcleo Solar.", r: "Evita los campos aéreos y derrota al jefe. Hay plataformas y lava en el camino." }
   ];
+  const OBSTACULOS_EXTRA = [
+    ["bicho", "caja"], ["barrera", "caja", "dron"], ["mina", "caja", "dron"],
+    ["mina", "barrera", "laser"], ["barrera", "mina", "laser"], ["pico", "mina", "barrera"],
+    ["mina", "bicho", "barrera"], ["pico", "mina", "dron"], ["portal", "barrera", "mina"],
+    ["pico", "barrera", "caja", "laser"]
+  ];
+  const TRAMOS = [
+    { n: "calma", separacion: 1.35, pareja: 0.1 },
+    { n: "normal", separacion: 1, pareja: 0.3 },
+    { n: "intenso", separacion: 0.78, pareja: 0.5 }
+  ];
+  const RUTAS_ALTAS = [
+    { alturas: [0, 1, 2, 3, 4], anchos: [110, 108, 106, 104, 102], huecos: [45, 50, 55, 60] },
+    { alturas: [0, 1, 3, 2, 4], anchos: [112, 95, 120, 95, 112], huecos: [50, 60, 45, 55] },
+    { alturas: [0, 2, 1, 3, 4], anchos: [100, 120, 95, 115, 100], huecos: [55, 45, 60, 50] },
+    { alturas: [0, 2, 3, 1, 4], anchos: [120, 100, 95, 120, 95], huecos: [45, 55, 50, 60] },
+    { alturas: [0, 1, 4, 2, 3], anchos: [95, 115, 100, 110, 120], huecos: [60, 45, 55, 50] },
+    { alturas: [0, 3, 1, 2, 4], anchos: [115, 95, 115, 100, 120], huecos: [50, 55, 45, 60] },
+    { alturas: [0, 2, 4, 3, 1], anchos: [105, 115, 95, 120, 100], huecos: [55, 50, 60, 45] },
+    { alturas: [0, 3, 2, 4, 1], anchos: [120, 105, 110, 95, 115], huecos: [45, 60, 50, 55] },
+    { alturas: [0, 1, 3, 4, 2], anchos: [100, 115, 120, 95, 105], huecos: [60, 50, 45, 55] },
+    { alturas: [0, 2, 4, 1, 3], anchos: [115, 100, 110, 120, 95], huecos: [50, 45, 60, 55] }
+  ];
   const DIF = [{ n: "Fácil", l: 5, v: 0.88 }, { n: "Normal", l: 3, v: 1 }, { n: "Difícil", l: 2, v: 1.15 }];
   const INTRO = [
     "En la ciudad de Lumen, las luces nunca se apagaban… hasta la noche del Gran Apagón.",
     "Una máquina oscura robó el Núcleo Solar, el corazón de energía que iluminaba cada calle. Sin él, los drones patrullan y los bichos de metal reinan en las sombras.",
     "Chispa, un pequeño robot reparador con un cañón de luz, decidió recuperarlo. Tendrá que cruzar diez regiones hasta la cima de la torre.",
-    "Botón izquierdo: saltar (dos toques: doble salto; mantenlo presionado: correr). Botón derecho: disparar. Desliza hacia abajo sobre DISPARAR (o usa ↓ / S) para agacharte. En cada región hay una bifurcación: ruta alta con premios, ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y corre a la bandera. ¡Buena suerte!",
+    "Usa ◀ y ▶ o las flechas izquierda / derecha y A / D para moverte. Salta con SALTAR, ↑, Z o espacio (dos toques: doble salto; mantén SALTAR mientras avanzas para correr) y usa DISPARAR o X para atacar hacia delante. Desliza hacia abajo sobre DISPARAR (o usa ↓ / S) para agacharte. En cada región hay una ruta alta opcional con premios y una ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y llega a la bandera. ¡Buena suerte!",
     "Cae sobre bichos, drones y torretas para derrotarlos y rebotar. Los saltos no dañan a los jefes ni destruyen los obstáculos."
   ];
   const FINAL = [
@@ -41,7 +64,8 @@
   // ---------- 2. PROGRESO GUARDADO ----------
   let S = { des: 1, est: {}, log: [], armas: [], orbes: 0, mej: [0, 0, 0], skins: [0], skin: 0, mus: true, dif: 1, son: true, vib: true, niv: 1, intro: 0, kills: 0, coins: 0, jumps: 0,
     secretos: [], misiones: [], companero: 0, ctlTam: 2, ctlPos: 2,
-    jefesVencidos: [], accesorio: 0, estela: 0, recordSupervivencia: 0 };
+    jefesVencidos: [], accesorio: 0, estela: 0, recordSupervivencia: 0, // new property for tracking weapon usage
+    weaponUsage: {} }; // stores count of times each weapon (by name) was fired
   try {
     const previo = JSON.parse(localStorage.getItem("chispa") || "{}");
     Object.assign(S, previo);
@@ -93,8 +117,9 @@
   }
 
   // ---------- 4. ESTADO DEL JUEGO ----------
-  const cv = $("c"), ctx = cv.getContext("2d"), W = 640, PW = 26, PH = 34, px = 90;
-  let H = 320, SUELO = 250;                     // se ajustan al tamaño de la pantalla (ver ajustar)
+  const cv = $("c"), ctx = cv.getContext("2d"), W = 640, PW = 26, PH = 34;
+  let px = 90;
+  let H = 320, SUELO = 250, vertical = false, hudX = 10;   // se ajustan al tamaño de la pantalla (ver ajustar)
   let modo = "menu", nivel = 1, esc = 1, cfg = NIV[0], dist = 0, vel = 0, meta = 1, tt = 0, py = SUELO - PH, vy = 0, enS = true;
   let arma = null, mun = 0, armas = [], proxArma = 0;
   let ef = { e: false, i: 0, l: 0, s: 0 }, poderes = [], proxPoder = 0, agacha = false;   // objetos mágicos y agacharse
@@ -104,8 +129,11 @@
   let kills = 0, monSp = 0, monTom = 0, dano = false, jefe = null, bandera = null, sost = false, holdT = 0, corre = false;
   let combo = 0, orbesRecogidos = 0, especialUsada = false, reparacion = null, secreto = null, secretoCreado = false, tutorial = -1;
   let bolsaObstaculos = [], ultimoObstaculo = null;
-  let supervivencia = false, poderJefe = 0, poderTiempo = 0, escudoJefe = false;
+  let tramoActual = null, tandasTramo = 0;
+  let supervivencia = false, tiempoSupervivencia = 0, poderJefe = 0, poderTiempo = 0, escudoJefe = false, dificultadPartida = 1;
   let evento = null, proximoEvento = 18, eventosHechos = 0;
+  let izquierda = false, derecha = false, disparoPendiente = false;
+  let t0 = performance.now();
 
   const HISTORIA_SECRETA = [
     "Las primeras farolas de Lumen fueron construidas por robots reparadores.",
@@ -146,27 +174,30 @@
   const misionTexto = n => n % 2 ? "Completa la región disparando solo el cañón básico." : "Completa la región recogiendo al menos 12 orbes.";
   function aplicarControles() {
     const estilo = document.documentElement.style;
-    estilo.setProperty("--ctl-tam", ["60%", "80%", "100%"][S.ctlTam]);
+    estilo.setProperty("--ctl-tam", ["60%", "85%", "100%"][S.ctlTam]);
     estilo.setProperty("--ctl-pos", ["start", "center", "end"][S.ctlPos]);
   }
 
   function empezar(n, modoSupervivencia = false) {
     supervivencia = modoSupervivencia;
-    nivel = n; cfg = supervivencia ? { ...NIV[n - 1], t: ["pico", "barrera", "mina", "bicho", "dron", "caja", "torreta", "laser", "sierra", "portal", "hueco"] } : NIV[n - 1];
-    const d = DIF[S.dif];
+    nivel = n; cfg = { ...NIV[n - 1], t: supervivencia
+      ? ["pico", "barrera", "mina", "bicho", "dron", "caja", "torreta", "laser", "sierra", "portal", "hueco"]
+      : [...NIV[n - 1].t, ...OBSTACULOS_EXTRA[n - 1]] };
+    dificultadPartida = S.dif;
+    const d = DIF[dificultadPartida];
     vel = cfg.v * d.v; meta = cfg.v * (48 + 4 * n); vidas = d.l + S.mej[0];
-    dist = 0; tt = 0; py = SUELO - PH; vy = 0; enS = true; saltos = 0; sp = 0; cd = 0; inv = 0; arma = null; mun = 0; armas = []; proxArma = vel * 6;
+    dist = 0; tt = 0; tiempoSupervivencia = 0; t0 = performance.now(); px = 90; py = SUELO - PH; vy = 0; enS = true; saltos = 0; sp = 0; cd = 0; inv = 0; arma = null; mun = 0; armas = []; proxArma = vel * 6;
     ef = { e: false, i: 0, l: 0, s: 0 }; poderes = []; proxPoder = vel * 12; agacha = false; flash = 0; sac = 0; congelar = 0; plats = []; proxPl = vel * 3; miniHecho = false; forkHecho = false; forkHasta = 0; cartel = null;
     obs = []; bal = []; balE = []; mon = []; part = []; prox = vel * 1.5;
     kills = 0; monSp = 0; monTom = 0; dano = false; jefe = null; bandera = null; holdT = 0; corre = false;
     combo = 0; orbesRecogidos = 0; especialUsada = false; reparacion = null; secreto = null; secretoCreado = false; tutorial = -1;
-    bolsaObstaculos = []; ultimoObstaculo = null;
+    bolsaObstaculos = []; ultimoObstaculo = null; tramoActual = null; tandasTramo = 0;
     evento = null; proximoEvento = 18; eventosHechos = 0;
     const anterior = n === 1 ? 10 : n - 1;
     poderJefe = !supervivencia && S.jefesVencidos.includes(anterior) ? anterior : 0;
     poderTiempo = poderJefe ? 20 : 0; escudoJefe = poderJefe === 1;
     if (supervivencia) { meta = Infinity; miniHecho = true; forkHecho = true; secretoCreado = true; }
-    sost = false; disp = false; agacha = false;
+    limpiarControles();
     if (S.companero === 2 && S.secretos.length >= COMPANEROS[2].requiere) ef.e = true;
     if (!supervivencia) S.niv = n;
     modo = "jugando"; $("menu").hidden = true;
@@ -174,6 +205,21 @@
   }
 
   const rc = (ax, ay, aw, ah, bx, by, bw, bh) => ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  function impactoProyectil(p, anterior, b) {
+    let inicio = 0, fin = 1;
+    for (const [pos, delta, limite] of [
+      [b.xAnterior - anterior[0], b.x - b.xAnterior - (p[0] - anterior[0]), p[2]],
+      [b.yAnterior - anterior[1], b.y - b.yAnterior - (p[1] - anterior[1]), p[3]]
+    ]) {
+      if (delta === 0) { if (pos <= -5 || pos >= limite + 5) return false; }
+      else {
+        const a = (-5 - pos) / delta, z = (limite + 5 - pos) / delta;
+        inicio = Math.max(inicio, Math.min(a, z)); fin = Math.min(fin, Math.max(a, z));
+        if (inicio >= fin) return false;
+      }
+    }
+    return true;
+  }
   function chispas(x, y, c) {
     for (let i = 0; i < 8; i++) { const a = Math.random() * 6.3, v = 60 + Math.random() * 140;
       part.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 0.45, c }); }
@@ -193,6 +239,16 @@
     }
     ultimoObstaculo = bolsaObstaculos.pop();
     return ultimoObstaculo;
+  }
+
+  function siguienteTramo() {
+    if (tandasTramo === 0) {
+      const opciones = tramoActual && tramoActual.n === "intenso" ? [TRAMOS[0]] : TRAMOS.filter(t => t !== tramoActual);
+      tramoActual = opciones[Math.floor(Math.random() * opciones.length)];
+      tandasTramo = 3 + Math.floor(Math.random() * 3);
+    }
+    tandasTramo--;
+    return tramoActual;
   }
 
   function aparecer(dx, tipo) {
@@ -225,9 +281,9 @@
   }
 
   function fin(gana) {
-    modo = "fin"; let e = 0;
+    modo = "fin"; limpiarControles(); let e = 0;
     if (supervivencia) {
-      const tiempo = Math.floor(tt);
+      const tiempo = Math.floor(tiempoSupervivencia);
       S.recordSupervivencia = Math.max(S.recordSupervivencia, tiempo);
       son("perder");
       if (!guardar()) toast("No se pudo guardar el récord");
@@ -235,7 +291,7 @@
       return;
     }
     if (gana) {
-      e = 1 + (dano ? 0 : 1) + (monSp === 0 || monTom / monSp >= 0.7 ? 1 : 0);
+      e = 1 + (dano ? 0 : 1) + (monSp === 0 || orbesRecogidos / monSp >= 0.7 ? 1 : 0);
       S.est[nivel] = Math.max(S.est[nivel] || 0, e);
       S.des = Math.max(S.des, Math.min(10, nivel + 1)); S.niv = Math.min(10, nivel + 1);
       if (nivel === 1) logro("primeros");
@@ -265,18 +321,45 @@
     { n: "Teledirigido", ic: "🎯", mun: 20, cd: 0.3, f: (x, y) => [{ x, y, vx: 420, dm: 2, hom: 1, w: 12, h: 6, c: "#69f0ae" }] },
     { n: "Cañón Solar", ic: "☀️", mun: 12, cd: 0.5, f: (x, y) => [{ x, y, vx: 480, dm: 3, per: 1, hit: new Set(), w: 46, h: 30, c: "#ffd740" }] }
   ];
-  function disparar() {
-    const x = px + PW + 8, y = py + 15, primerDisparo = bal.length;
-    if (!arma) { bal.push({ x, y, vx: 640, dm: 1 }); cd = 0.26 * (1 - 0.1 * S.mej[2]); }
-    else {
-      especialUsada = true;
-      arma.f(x, y).forEach(b => bal.push(b)); cd = arma.cd * (1 - 0.1 * S.mej[2]); mun--;
-      if (mun <= 0) { arma = null; toast("Sin munición: vuelves al cañón básico"); }
-    }
-    if (poderTiempo > 0 && poderJefe === 4) cd *= 0.6;
-    if (poderTiempo > 0 && poderJefe === 5) bal.slice(primerDisparo).forEach(b => { b.dm += 1; });
-    son("disp");
+function disparar() {
+  const x = px + PW + 8, y = py + 15, primerDisparo = bal.length;
+  const currentArma = arma; // capture weapon before potential nulling
+  if (!arma) { bal.push({ x, y, vx: 640, dm: 1 }); cd = 0.26 * (1 - 0.1 * S.mej[2]); }
+  else {
+    especialUsada = true;
+    arma.f(x, y).forEach(b => bal.push(b)); cd = arma.cd * (1 - 0.1 * S.mej[2]); mun--;
+    if (mun <= 0) { arma = null; toast("Sin munición: vuelves al cañón básico"); }
   }
+  if (poderTiempo > 0 && poderJefe === 4) cd *= 0.6;
+  if (poderTiempo > 0 && poderJefe === 5) bal.slice(primerDisparo).forEach(b => { b.dm += 1; });
+  son("disp");
+  // --- TRACK WEAPON USAGE -------------------------------------------------
+  registrarWeapon(currentArma);
+}
+
+/**
+ * Increments the usage counter for the currently fired weapon.
+ * Mirrors the logic in `disparar` to ensure consistency between
+ * firing and counting. The counter is stored in {@link S.weaponUsage}
+ * with weapon names as keys. The basic cannon is recorded under the
+ * key "basic".
+ */
+function registrarWeapon(currentArma) {
+  // Defensive key resolution: default to "basic" for undefined, null, or empty-string names.
+  let key = currentArma?.n ?? "basic";
+  if (typeof key !== "string" || key.trim() === "") key = "basic";
+  if (!S.weaponUsage[key]) S.weaponUsage[key] = 0;
+  S.weaponUsage[key]++;
+}
+
+/**
+ * Returns a shallow copy of the weapon usage statistics.
+ * Useful for debugging or for displaying player stats.
+ * @returns {Object.<string, number>} Mapping from weapon name to usage count.
+ */
+function getWeaponUsage() {
+  return { ...S.weaponUsage };
+}
 
   const MEJ = [{ n: "Vida extra", c: 30, max: 3 }, { n: "Más munición", c: 25, max: 4 }, { n: "Disparo rápido", c: 40, max: 3 }];
   const SKINS = [{ n: "Azul", b: "#4fc3f7", h: "#81d4fa", c: 0 }, { n: "Verde", b: "#66bb6a", h: "#a5d6a7", c: 20 },
@@ -286,14 +369,17 @@
                "¡Te aplastaré como a una lata!", "La gravedad me obedece.", "Nadie pasa mi vigilancia.", "Soy el motor de esta fábrica.",
                "Mi mirada apaga cualquier luz.", "El Núcleo Solar es mío. ¡Jamás lo tendrás!"];
   function comprar(i, tipo) {
+    const previo = { orbes: S.orbes, mej: S.mej.slice(), skins: S.skins.slice(), skin: S.skin };
+    let cambio = false;
     if (tipo === 0) {
       const m = MEJ[i], costo = m.c * (S.mej[i] + 1);
       if (S.mej[i] >= m.max) toast("Ya está al máximo");
       else if (S.orbes < costo) toast("Te faltan orbes de luz");
-      else { S.orbes -= costo; S.mej[i]++; guardar(); }
-    } else if (S.skins.includes(i)) { S.skin = i; guardar(); }
+      else { S.orbes -= costo; S.mej[i]++; cambio = true; }
+    } else if (S.skins.includes(i)) { S.skin = i; cambio = true; }
     else if (S.orbes < SKINS[i].c) toast("Te faltan orbes de luz");
-    else { S.orbes -= SKINS[i].c; S.skins.push(i); S.skin = i; guardar(); }
+    else { S.orbes -= SKINS[i].c; S.skins.push(i); S.skin = i; cambio = true; }
+    if (cambio && !guardar()) { Object.assign(S, previo); toast("No se pudo guardar; no se aplicó el cambio"); }
     vista("tienda");
   }
   const PENT = [0, 3, 5, 7, 10, 12, 15];
@@ -327,7 +413,7 @@
   ];
   function nuevoJefe(mini) {                    // mini = vigía de mitad de región: más pequeño y débil
     const d = JEFES[nivel - 1], k = mini ? 0.75 : 1, w = d.w * k, h = d.h * k;
-    const hp = Math.round((mini ? d.hp * 0.4 + 2 : d.hp) * [0.8, 1, 1.25][S.dif]);
+    const hp = Math.round((mini ? d.hp * 0.4 + 2 : d.hp) * [0.8, 1, 1.25][dificultadPartida]);
     return { ...d, w, h, hp, hpMax: hp, mini, fase: 1, nom: mini ? "Vigía de " + cfg.n : d.n, x: W + 80, y: SUELO - h, cd: 2, n: 0, estado: "" };
   }
   function puntoDebil(j) {
@@ -406,15 +492,20 @@
     if (congelar > 0) { congelar -= dt; return; }                 // pausa breve al derrotar al jefe
     ef.i -= dt; ef.l -= dt; ef.s -= dt;
     poderTiempo = Math.max(0, poderTiempo - dt);
-    if (S.mus && S.son) { mt += dt; if (mt >= Math.max(0.14, (0.26 - nivel * 0.012) * (jefe ? 0.7 : evento ? 0.8 : corre ? 0.9 : 1))) { mt = 0; nota(); } }
+    if (S.mus) { mt += dt; if (mt >= Math.max(0.14, (0.26 - nivel * 0.012) * (jefe ? 0.7 : evento ? 0.8 : corre ? 0.9 : 1))) { mt = 0; nota(); } }
     holdT = sost ? holdT + dt : 0; corre = holdT > 0.3;          // mantener presionado el salto = correr
-    const V = vel * (supervivencia ? 1 + Math.min(tt / 240, 0.7) : 1) * (corre ? 1.5 : 1) * (ef.l > 0 ? 0.6 : 1) *
+    const velocidad = vel * (supervivencia ? 1 + Math.min(tiempoSupervivencia / 240, 0.7) : 1) * (corre ? 1.5 : 1) * (ef.l > 0 ? 0.6 : 1) *
       (poderTiempo > 0 && poderJefe === 9 ? 0.8 : 1) * (evento && evento.tipo === "persecucion" ? 1.12 : 1) *
       (evento && evento.tipo === "tormenta" ? 0.9 + 0.08 * Math.sin(tt * 2) : 1) *
       (cfg.viento ? 1 + 0.3 * Math.sin(tt * 0.9) : 1);
-    if (corre && enS && Math.random() < 0.6) part.push({ x: px + 4, y: py + PH - 2, vx: -80 - Math.random() * 60, vy: -20 - Math.random() * 30, v: 0.3, c: "#cfd8dc" });
+    const xAnterior = px, pyAnterior = py, direccion = Number(derecha) - Number(izquierda);
+    const destino = px + direccion * velocidad * dt;
+    px = Math.max(30, Math.min(160, destino));
+    const V = jefe ? 0 : supervivencia ? velocidad : dt > 0 && direccion > 0 ? Math.max(0, destino - px) / dt : 0;
+    if (tutorial === 0 && direccion && dt > 0) tutorial = 1;
+    if (corre && direccion && enS && Math.random() < 0.6) part.push({ x: px + 4, y: py + PH - 2, vx: -80 - Math.random() * 60, vy: -20 - Math.random() * 30, v: 0.3, c: "#cfd8dc" });
     dist += V * dt; tt += dt; sp -= dt; cd -= dt; inv -= dt;
-    const hueco = obs.some(o => o.t === "hueco" && !o.lava && px + 8 > o.x && px + PW - 8 < o.x + o.w);
+    const hueco = obs.some(o => o.t === "hueco" && !o.lava && px + 8 > o.x - (V + o.vx) * dt && px + PW - 8 < o.x - (V + o.vx) * dt + o.w);
     if (sp > 0 && (enS || saltos < 2)) {          // salto normal, o doble salto si ya estás en el aire
       const doble = !enS;
       vy = (doble ? -560 : -620) * (poderTiempo > 0 && poderJefe === 3 ? 1.15 : 1); saltos = doble ? 2 : 1; enS = false; sp = 0;
@@ -422,25 +513,27 @@
       if (doble) chispas(px + PW / 2, py + PH, "#80deea");
       son(doble ? "doble" : "salto");
       if (tutorial < 0 && S.jumps === 150) logro("saltarin");
-      if (tutorial === 0 && !doble) tutorial = 1;
-      else if (tutorial === 1 && doble) tutorial = 2;
+      if (tutorial === 1 && !doble) tutorial = 2;
+      else if (tutorial === 2 && doble) tutorial = 3;
     }
     const antes = py + PH;
     vy += g * dt; py += vy * dt;
     const cayendo = vy > 0;
-    const pl = vy >= 0 && plats.find(q => px + PW - 4 > q.x && px + 4 < q.x + q.w && antes <= q.y + 3 && py + PH >= q.y);
+    const pl = vy >= 0 && plats.find(q => px + PW - 4 > q.x - V * dt && px + 4 < q.x - V * dt + q.w && antes <= q.y + 3 && py + PH >= q.y);
     if (pl) { py = pl.y - PH; vy = 0; enS = true; saltos = 0; if (pl.alta) logro("alta"); }          // aterriza sobre una plataforma
     else if (!hueco && py >= SUELO - PH && vy >= 0) { py = SUELO - PH; vy = 0; enS = true; saltos = 0; } else enS = false;
-    if (py > H + 20) {                          // cayó por un hueco: pierde vida y vuelve al suelo
+    if (py > SUELO + 90) {                      // cayó por un hueco: pierde vida y vuelve al suelo
       obs = obs.filter(o => !(o.t === "hueco" && px + PW > o.x && px < o.x + o.w));
       py = SUELO - PH; vy = 0; golpe();
+      if (modo !== "jugando") return;
     }
-    if (disp && cd <= 0 && bal.length < 16) disparar();
+    const disparoActivo = disp || disparoPendiente;
+    if (disparoActivo && cd <= 0 && bal.length < 16) { disparar(); disparoPendiente = false; }
     if (tutorial >= 0) {
-      if (tutorial === 2 && agacha && enS) tutorial = 3;
-      else if (tutorial === 3 && disp) { tutorial = -1; modo = "menu"; sost = false; disp = false; agacha = false; vista("tutorialfin"); }
-      bal.forEach(b => { b.x += b.vx * dt; b.y += (b.vy || 0) * dt; });
-      bal = bal.filter(b => b.x < W + 20);
+      if (tutorial === 3 && agacha && enS) tutorial = 4;
+      else if (tutorial === 4 && disparoActivo) { tutorial = -1; modo = "menu"; limpiarControles(); vista("tutorialfin"); }
+      bal.forEach(b => { b.x += (b.vx > 0 ? b.vx : b.vx - V) * dt; b.y += (b.vy || 0) * dt; });
+      bal = bal.filter(b => b.x > -20 && b.x < W + 20);
       return;
     }
     if (evento && tt >= evento.hasta) { evento = null; proximoEvento = tt + 18; }
@@ -468,22 +561,25 @@
     }
 
     if (!jefe && !bandera && dist >= prox && dist < meta - 250) {
-      let pareja = false;
+      let distanciaPareja = 0;
       if (dist >= forkHasta) {
+        const dificultadTramo = siguienteTramo();
         const primero = aparecer(), suelo = ["pico", "barrera", "caja", "mina"];
-        if (suelo.includes(primero.t) && Math.random() < 0.25) {
+        if (suelo.includes(primero.t) && Math.random() < dificultadTramo.pareja) {
           const opciones = cfg.t.filter(t => suelo.includes(t) && t !== primero.t);
           if (opciones.length) {
             const segundo = opciones[Math.floor(Math.random() * opciones.length)];
             bolsaObstaculos = bolsaObstaculos.filter(t => t !== segundo);
             ultimoObstaculo = segundo;
-            aparecer(170, segundo);
-            pareja = true;
+            distanciaPareja = 170 + Math.floor(Math.random() * 3) * 20;
+            aparecer(distanciaPareja, segundo);
           }
         }
+        const separacion = Math.max(vel * 1.1, vel * cfg.g * (0.7 + Math.random() * 0.6) * dificultadTramo.separacion);
+        prox = dist + Math.max(separacion, distanciaPareja ? distanciaPareja + vel * 1.25 : 0);
+      } else {
+        prox = dist + vel * cfg.g * 1.4;
       }
-      const separacion = Math.max(vel * 0.9, vel * cfg.g * (0.55 + Math.random() * 1.0));
-      prox = dist + Math.max((dist < forkHasta ? 1.4 : 1) * separacion, pareja ? 170 + vel * 1.05 : 0);
     }
     if (dist >= proxPoder && (jefe || dist < meta - 250)) {          // objeto mágico flotando en el aire
       poderes.push({ x: W + 40, y: SUELO - 75 - Math.random() * 40, t: Math.random() * 4 | 0 });
@@ -504,9 +600,9 @@
         if (t) b.vy = Math.max(-260, Math.min(260, ((t === jefe ? puntoDebil(jefe).cy : t.y + t.h / 2) - b.y) * 4));
       }
       if (b.life !== undefined) b.life -= dt;
-      b.x += b.vx * dt; b.y += (b.vy || 0) * dt;
+      b.x += (b.vx > 0 ? b.vx : b.vx - V) * dt; b.y += (b.vy || 0) * dt;
     });
-    bal = bal.filter(b => b.x < W + 20 && b.y > -20 && b.y < H + 20 && (b.life === undefined || b.life > 0));
+    bal = bal.filter(b => b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20 && (b.life === undefined || b.life > 0));
     armas.forEach(a => { a.x -= V * dt; }); armas = armas.filter(a => a.x > -40);
     poderes.forEach(a => { a.x -= V * dt; }); poderes = poderes.filter(a => a.x > -40);
     plats.forEach(q => { q.x -= V * dt; }); plats = plats.filter(q => q.x > -q.w - 40);
@@ -523,16 +619,22 @@
     if (!forkHecho && !jefe && !bandera && dist >= meta * 0.25) {     // bifurcación: ruta alta con premios / ruta baja más segura
       forkHecho = true; forkHasta = dist + 1550; cartel = { x: W + 20 };
       let x = W + 140;
-      for (let i = 0; i < 5; i++) {
-        const y = SUELO - 80 - (i % 2) * 16;
-        plats.push({ x, y, w: 100, alta: 1 });
-        mon.push({ x: x + 20, y: y - 22 }, { x: x + 50, y: y - 22 }, { x: x + 80, y: y - 22 }); monSp += 3;
-        x += 160;
-      }
-      poderes.push({ x: x - 60, y: SUELO - 150, t: Math.random() * 4 | 0 });
-      obs.push({ t: "dron", x: W + 380, y: SUELO - 130, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 1, amp: 25, fr: 2 },
-               { t: "dron", x: W + 640, y: SUELO - 140, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 3, amp: 25, fr: 2 },
-               { t: "dron", x: W + 800, y: SUELO - 125, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 4, amp: 20, fr: 2 });
+      const diseno = RUTAS_ALTAS[nivel - 1];
+      const ruta = diseno.alturas.map((pasoAlta, indiceAlta) => {
+        const w = diseno.anchos[indiceAlta] + Math.floor(Math.random() * 9) - 4, y = SUELO - alturaRuta(SUELO, pasoAlta);
+        const plataforma = { x, y, w, alta: 1, pasoAlta, indiceAlta };
+        plats.push(plataforma);
+        [0.2, 0.5, 0.8].forEach(fraccion => mon.push({ x: x + w * fraccion, y: y - 22, pasoAlta }));
+        monSp += 3;
+        x += w + (diseno.huecos[indiceAlta] || 0) + Math.floor(Math.random() * 9) - 4;
+        return plataforma;
+      });
+      const ultima = ruta[ruta.length - 1];
+      poderes.push({ x: ultima.x + ultima.w / 2, y: ultima.y - 30, t: Math.random() * 4 | 0, pasoAlta: ultima.pasoAlta });
+      [1, 2, 3].forEach((indice, i) => {
+        const p = ruta[indice];
+        obs.push({ t: "dron", x: p.x + 10, y: p.y - 35, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 1 + i, amp: 20, fr: 2, pasoAlta: p.pasoAlta });
+      });
       toast("🔀 Ruta alta: más orbes y drones · Ruta baja: menos riesgo");
     }
     if (cfg.plat && !jefe && !bandera && dist >= proxPl && dist < meta - 200) {      // plataformas flotantes con orbes encima
@@ -540,7 +642,7 @@
       plats.push({ x: W + 40, y, w }); mon.push({ x: W + 40 + w / 2, y: y - 22 }); monSp++;
       proxPl = dist + vel * (2.2 + Math.random() * 1.8);
     }
-    balE.forEach(b => { b.x += b.vx * dt; b.y += (b.vy || 0) * dt; }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
+    balE.forEach(b => { b.xAnterior = b.x; b.yAnterior = b.y; b.x += (b.vx - V) * dt; b.y += (b.vy || 0) * dt; }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
     obs.forEach(o => {
       o.xAnterior = o.x; o.yAnterior = o.y;
       o.x -= (V + o.vx) * dt;
@@ -608,7 +710,8 @@
         const avance = py + PH - antes - (o.y - y0);
         if (antes > y0 || avance <= 0 || antes + avance < y0) continue;
         const contacto = (y0 - antes) / avance, xContacto = x0 + (o.x - x0) * contacto;
-        if (contacto < primerContacto && px + PW - 4 > xContacto + 3 && px + 4 < xContacto + o.w - 3) {
+        const jugadorContacto = xAnterior + (px - xAnterior) * contacto;
+        if (contacto < primerContacto && jugadorContacto + PW - 4 > xContacto + 3 && jugadorContacto + 4 < xContacto + o.w - 3) {
           pisado = o; primerContacto = contacto;
         }
       }
@@ -621,8 +724,14 @@
     const P = agacha && enS ? [px + 4, py + PH - 16, PW - 8, 14] : [px + 4, py + 4, PW - 8, PH - 6];   // agachada = más pequeña  // daños al jugador
     for (const o of obs) if (o.t !== "hueco" && rc(...P, o.x + 3, o.y + 3, o.w - 6, o.h - 3)) golpe();
     for (const o of obs) if (o.lava && enS && py + PH >= SUELO - 1 && px + PW - 6 > o.x && px + 6 < o.x + o.w) golpe();   // la lava quema
-    for (const b of balE) if (rc(...P, b.x - 5, b.y - 5, 10, 10)) { b.x = -99; golpe(); }
+    const PAnterior = [P[0] + xAnterior - px, P[1] + pyAnterior - py];
+    for (const b of balE) {
+      const recienCreado = b.xAnterior === undefined;
+      if (recienCreado) { b.xAnterior = b.x; b.yAnterior = b.y; }
+      if (impactoProyectil(P, recienCreado ? P : PAnterior, b)) { b.x = -99; golpe(); }
+    }
     if (jefe && rc(...P, jefe.x, jefe.y, jefe.w, jefe.h)) golpe();
+    if (modo !== "jugando") return;
     mon = mon.filter(m => {
       if (rc(...P, m.x - 8, m.y - 8, 16, 16)) { monTom++; orbesRecogidos++; S.coins++; S.orbes++; if (S.coins === 40) logro("monedas"); son("moneda"); chispas(m.x, m.y, "#ffd54f"); return false; }
       return true;
@@ -656,13 +765,17 @@
     ctx.lineTo(W, H); ctx.fill();
   }
   function tramo(a, b) {
-    ctx.fillStyle = "#101523"; ctx.fillRect(a, SUELO, b - a, H - SUELO);
+    const piso = ctx.createLinearGradient(0, SUELO, 0, H);
+    piso.addColorStop(0, "#1a2e45"); piso.addColorStop(0.35, "#101827"); piso.addColorStop(1, "#080c18");
+    ctx.fillStyle = piso; ctx.fillRect(a, SUELO, b - a, H - SUELO);
     ctx.fillStyle = "#26384d"; ctx.fillRect(a, SUELO + 4, b - a, 9);
     ctx.fillStyle = "#42e8ef"; ctx.fillRect(a, SUELO, b - a, 3);
+    ctx.fillStyle = "rgba(133,250,255,.28)"; ctx.fillRect(a, SUELO + 3, b - a, 3);
     ctx.fillStyle = "rgba(255,73,186,.32)"; ctx.fillRect(a, SUELO + 14, b - a, 2);
     for (let x = Math.max(a, ((-dist * 0.65 % 48) + 48) % 48); x < Math.min(b, W); x += 48) {
       ctx.fillStyle = "#33445b"; ctx.fillRect(x, SUELO + 25, 23, 2);
       ctx.fillStyle = "rgba(63,230,255,.25)"; ctx.fillRect(x + 5, SUELO + 37, 10, 2);
+      ctx.fillStyle = "rgba(255,100,205,.14)"; ctx.fillRect(x + 28, SUELO + 49, 14, 2);
     }
   }
 
@@ -670,7 +783,9 @@
   function cielo() {
     for (let i = 0; i < 46; i++) {              // estrellas que titilan
       ctx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(tt * 1.5 + i)); ctx.fillStyle = "#fff";
-      ctx.fillRect(hr(i) * W, hr(i + 99) * (SUELO - 90), 2, 2);
+      const x = hr(i) * W, y = hr(i + 99) * (SUELO - 90);
+      ctx.fillRect(x, y, 2, 2);
+      if (hr(i + 180) > 0.85) { ctx.fillRect(x - 2, y + 0.5, 6, 1); ctx.fillRect(x + 0.5, y - 2, 1, 6); }
     }
     ctx.globalAlpha = 1;
     for (let i = 0; i < 6; i++) {               // nubes lejanas que se deslizan
@@ -693,16 +808,55 @@
     }
   }
 
+  function ciudadAerea() {
+    const horizonte = H * 0.62;
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 90 - dist * 0.08) % 810 + 810) % 810 - 90;
+      const altura = 65 + hr(i + nivel * 17) * 100;
+      ctx.fillStyle = "rgba(25,36,64,.55)"; ctx.fillRect(x, horizonte - altura, 65, altura);
+      ctx.fillStyle = "rgba(85,221,238,.3)";
+      for (let fila = 0; fila < 4; fila++) for (let columna = 0; columna < 3; columna++) {
+        ctx.fillRect(x + 10 + columna * 16, horizonte - altura + 15 + fila * 17, 5, 6);
+      }
+    }
+    ctx.strokeStyle = "rgba(91,231,247,.22)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 2; i++) {
+      const y = H * (0.25 + i * 0.17);
+      ctx.beginPath(); ctx.moveTo(0, y + 24); ctx.lineTo(W, y - 15); ctx.stroke();
+      const x = ((i * 340 + 780 - tt * (22 + i * 12) - dist * 0.025) % 850) - 100;
+      ctx.fillStyle = "#182940"; ctx.fillRect(x, y - 12, 86, 20);
+      ctx.strokeStyle = i ? "#ff65cd" : "#62eef4"; ctx.strokeRect(x, y - 12, 86, 20);
+      ctx.fillStyle = i ? "#ff94da" : "#a8faff";
+      for (let k = 0; k < 5; k++) ctx.fillRect(x + 7 + k * 15, y - 6, 9, 6);
+      ctx.strokeStyle = "rgba(91,231,247,.22)";
+    }
+    const y = H * 0.32;
+    ctx.fillStyle = "rgba(11,28,47,.85)"; ctx.fillRect(220, y, 200, 46);
+    ctx.strokeStyle = "rgba(103,238,245,.6)"; ctx.lineWidth = 1; ctx.strokeRect(220, y, 200, 46);
+    ctx.fillStyle = "#91edf1"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "bold 12px monospace"; ctx.fillText("LUMEN // RED DE LUZ", 320, y + 15);
+    ctx.fillStyle = "#ff96da"; ctx.font = "10px monospace"; ctx.fillText("SEÑAL EN RECUPERACIÓN", 320, y + 32);
+  }
+
   function ciudadNeon() {
     const luces = ["#54f4ff", "#ff52c8", "#ffcf63"];
     const base = SUELO - 12;
     for (let i = -1; i < 13; i++) {
       const x = ((i * 74 - dist * 0.28) % 962 + 962) % 962 - 100;
-      const w = 48 + hr(i + nivel * 41) * 18, h = (70 + hr(i + nivel * 23) * 90) * Math.min(1.7, H / 320);
+      const w = 48 + hr(i + nivel * 41) * 18, h = (70 + hr(i + nivel * 23) * 90) * Math.min(2.2, H / 320);
       const color = luces[(i + 15 + nivel) % luces.length];
       ctx.fillStyle = "#111426"; ctx.fillRect(x, base - h, w, h);
       ctx.fillStyle = "#1e2940"; ctx.fillRect(x + 3, base - h + 4, w - 6, h - 4);
-      ctx.fillStyle = color; ctx.globalAlpha = 0.7;
+      ctx.fillStyle = "rgba(90,196,225,.08)"; ctx.fillRect(x + 5, base - h + 6, w * 0.3, h - 8);
+      ctx.fillStyle = "#101827"; ctx.fillRect(x + w - 10, base - h + 5, 6, h - 5);
+      if (hr(i + nivel * 31) > 0.45) {
+        ctx.fillStyle = "#34445c"; ctx.fillRect(x + w / 2, base - h - 13, 2, 13);
+        ctx.fillStyle = Math.sin(tt * 2 + i) > 0 ? color : "#4d5366"; ctx.fillRect(x + w / 2 - 1, base - h - 16, 4, 3);
+      }
+      ctx.fillStyle = color; ctx.globalAlpha = 0.12;
+      ctx.fillRect(x - 2, base - h - 3, w + 4, 8);
+      ctx.fillRect(x + w - 8, base - h + 4, 8, h - 6);
+      ctx.globalAlpha = 0.7;
       ctx.fillRect(x + 2, base - h, w - 4, 2);
       ctx.fillRect(x + w - 5, base - h + 6, 2, h - 8);
       for (let row = 0; row < 4; row++) {
@@ -788,15 +942,32 @@
 
   function dib() {
     ctx.save(); if (sac > 0) ctx.translate((Math.random() - 0.5) * 12 * sac, (Math.random() - 0.5) * 12 * sac);   // sacudida
+    ctx.save();
+    if (vertical) { ctx.translate(-22, -SUELO * 0.1); ctx.scale(1.1, 1.1); }
     const h = cfg.h, g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, `hsl(${h},58%,8%)`); g.addColorStop(0.55, `hsl(${h},55%,19%)`); g.addColorStop(1, `hsl(${(h + 30) % 360},75%,32%)`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const halo = ctx.createRadialGradient(520, 65, 5, 520, 65, 75);
+    const lunaX = vertical ? 450 : 520, lunaY = vertical ? SUELO / 11 + 65 : 58;
+    const halo = ctx.createRadialGradient(lunaX, lunaY, 5, lunaX, lunaY, 75);
     halo.addColorStop(0, "rgba(255,196,244,.6)"); halo.addColorStop(1, "rgba(255,80,200,0)");
-    ctx.fillStyle = halo; ctx.fillRect(445, 0, 150, 140);
-    ctx.fillStyle = "#ffb8e4"; ctx.beginPath(); ctx.arc(520, 58, 23, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(62,19,68,.4)"; for (let i = 0; i < 3; i++) ctx.fillRect(498, 62 + i * 6, 44, 2);
-    cielo(); colinas(0.2, SUELO - 75, 44, `hsl(${h},35%,15%)`); colinas(0.45, SUELO - 40, 30, `hsl(${h},30%,10%)`); ciudadNeon();
+    ctx.fillStyle = halo; ctx.fillRect(lunaX - 75, vertical ? lunaY - 75 : 0, 150, vertical ? 150 : 140);
+    ctx.fillStyle = "#ffb8e4"; ctx.beginPath(); ctx.arc(lunaX, lunaY, 23, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,245,254,.48)"; ctx.fillRect(lunaX - 10, lunaY - 15, 8, 2); ctx.fillRect(lunaX - 15, lunaY - 11, 5, 2);
+    ctx.fillStyle = "rgba(117,37,105,.18)"; ctx.fillRect(lunaX + 5, lunaY - 9, 6, 3); ctx.fillRect(lunaX - 12, lunaY - 1, 5, 3);
+    ctx.fillStyle = "rgba(62,19,68,.4)"; for (let i = 0; i < 3; i++) ctx.fillRect(lunaX - 22, lunaY + 4 + i * 6, 44, 2);
+    cielo(); if (vertical && H > 650) ciudadAerea();
+    colinas(0.2, SUELO - 75, 44, `hsl(${h},35%,15%)`); colinas(0.45, SUELO - 40, 30, `hsl(${h},30%,10%)`);
+    const horizonte = ctx.createRadialGradient(W / 2, SUELO - 35, 10, W / 2, SUELO - 35, W * 0.55);
+    horizonte.addColorStop(0, "rgba(71,220,245,.14)"); horizonte.addColorStop(0.5, "rgba(203,70,200,.07)"); horizonte.addColorStop(1, "rgba(7,12,30,0)");
+    ctx.fillStyle = horizonte; ctx.fillRect(0, 0, W, SUELO);
+    ctx.fillStyle = "rgba(102,222,247,.035)";
+    ctx.beginPath(); ctx.moveTo(420, 0); ctx.lineTo(460, 0); ctx.lineTo(300, SUELO); ctx.lineTo(225, SUELO); ctx.fill();
+    ctx.fillStyle = "rgba(255,102,210,.035)";
+    ctx.beginPath(); ctx.moveTo(560, 0); ctx.lineTo(585, 0); ctx.lineTo(500, SUELO); ctx.lineTo(450, SUELO); ctx.fill();
+    ciudadNeon();
+    const vineta = ctx.createRadialGradient(W / 2, H * 0.42, W * 0.15, W / 2, H * 0.42, W * 0.65);
+    vineta.addColorStop(0, "rgba(3,5,20,0)"); vineta.addColorStop(1, "rgba(3,5,20,.25)");
+    ctx.fillStyle = vineta; ctx.fillRect(0, 0, W, H);
     if (jefe) {
       const atmosfera = ctx.createLinearGradient(0, 0, 0, H);
       atmosfera.addColorStop(0, "rgba(91,5,39,.32)"); atmosfera.addColorStop(1, "rgba(25,2,20,.14)");
@@ -805,6 +976,9 @@
     let x = 0;                                  // suelo con huecos
     for (const o of obs.filter(o => o.t === "hueco").sort((a, b) => a.x - b.x)) { if (o.x > x) tramo(x, o.x); x = Math.max(x, o.x + o.w); }
     if (x < W) tramo(x, W);
+    const luzChispa = ctx.createRadialGradient(px + 13, SUELO, 2, px + 13, SUELO, 65);
+    luzChispa.addColorStop(0, "rgba(84,241,255,.18)"); luzChispa.addColorStop(1, "rgba(84,241,255,0)");
+    ctx.fillStyle = luzChispa; ctx.fillRect(px - 52, SUELO - 65, 130, 130);
     obs.forEach(o => {                          // lava dentro de los huecos
       if (!o.lava) return;
       ctx.fillStyle = "#ff5722"; ctx.fillRect(o.x, SUELO, o.w, H - SUELO); ctx.fillStyle = "#ffab40";
@@ -829,13 +1003,16 @@
         ctx.fillStyle = "#29334b"; ctx.beginPath(); ctx.arc(14, 22, 14, Math.PI, 0); ctx.fill();
         ctx.strokeStyle = o.hop ? "#ffcf63" : "#ff648d"; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = "#ff648d"; ctx.fillRect(7, 12, 5, 4); ctx.fillRect(17, 12, 5, 4);
+        ctx.fillStyle = "#8a9db3"; ctx.fillRect(7, 6, 4, 2); ctx.fillRect(17, 6, 4, 2);
       } else if (o.t === "dron") {
         ctx.fillStyle = "#34455a"; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = "#5cf2ff"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#ff4f91"; ctx.fillRect(13, 10, 8, 4);
+        ctx.fillStyle = "#d9ffff"; ctx.fillRect(15, 10, 3, 2);
         const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "#b9faff"; ctx.fillRect(17 - 12 * a, 0, 24 * a + 4, 2);
       } else if (o.t === "caja") {
         ctx.fillStyle = "#293142"; ctx.fillRect(0, 0, 30, 44); ctx.strokeStyle = "#ffbd50"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 28, 42);
         ctx.beginPath(); ctx.moveTo(3, 5); ctx.lineTo(27, 39); ctx.moveTo(27, 5); ctx.lineTo(3, 39); ctx.stroke();
+        ctx.fillStyle = "#ffdf89"; ctx.fillRect(4, 3, 3, 3); ctx.fillRect(23, 38, 3, 3);
       } else if (o.t === "torreta") {
         ctx.fillStyle = "#35445b"; ctx.fillRect(0, 14, 28, 16); ctx.fillRect(-10, 8, 16, 6);
         ctx.strokeStyle = "#ff5c9d"; ctx.lineWidth = 2; ctx.strokeRect(1, 15, 26, 14);
@@ -893,8 +1070,17 @@
       ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 2; ctx.strokeRect(a.x - 14, by, 28, 24);
       ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ARMAS[nivel - 1].ic, a.x, by + 13);
     });
-    mon.forEach(m => { ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(m.x, m.y, 8 + Math.sin(tt * 8) * 1.5, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff8e1"; ctx.lineWidth = 2; ctx.stroke(); });
-    bal.forEach(b => { const w = b.w || 10, h = b.h || 4; ctx.fillStyle = b.c || "#80deea"; ctx.fillRect(b.x - w / 2, b.y - h / 2, w, h); });
+    mon.forEach(m => {
+      ctx.fillStyle = "rgba(255,206,75,.16)"; ctx.beginPath(); ctx.arc(m.x, m.y, 14, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(m.x, m.y, 8 + Math.sin(tt * 8) * 1.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#fff8e1"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#fff8e1"; ctx.fillRect(m.x - 3, m.y - 4, 3, 3);
+    });
+    bal.forEach(b => {
+      const w = b.w || 10, h = b.h || 4;
+      ctx.fillStyle = b.c || "#80deea"; ctx.globalAlpha = 0.24; ctx.fillRect(b.x - w / 2 - 3, b.y - h / 2 - 2, w + 6, h + 4);
+      ctx.globalAlpha = 1; ctx.fillRect(b.x - w / 2, b.y - h / 2, w, h);
+      if (w <= 46) { ctx.fillStyle = "#fff"; ctx.fillRect(b.x - w / 2 + 2, b.y - 1, Math.max(1, w - 4), 2); }
+    });
     ctx.fillStyle = "#ff5252"; balE.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); });
     if (S.estela > 0 && S.des >= [0, 3, 5, 8][S.estela]) {
       ctx.fillStyle = ["", "#55efff", "#ff76ce", "#ffdc70"][S.estela];
@@ -907,13 +1093,22 @@
       ctx.fillStyle = "#202d40"; ctx.fillRect(px + 4, py + 26, 7, PH - 26 + l); ctx.fillRect(px + 15, py + 26, 7, PH - 26 - l);
       ctx.fillStyle = "#ff69c9"; ctx.fillRect(px + 4, py + 30 + l, 7, 2); ctx.fillRect(px + 15, py + 30 - l, 7, 2);
       ctx.fillStyle = "#29374b"; ctx.fillRect(px - 2, py + 16, 5, 10);
+      ctx.fillStyle = "#15243a"; ctx.fillRect(px, py + 14, 26, 14);
       ctx.fillStyle = SKINS[S.skin].b; ctx.fillRect(px + 1, py + 15, 24, 12);
+      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(px + 2, py + 15, 21, 2);
+      ctx.fillStyle = "rgba(8,28,48,.35)"; ctx.fillRect(px + 2, py + 25, 21, 2);
       ctx.fillStyle = "#26374b"; ctx.fillRect(px + 5, py + 18, 13, 6);
       ctx.fillStyle = "#ffef89"; ctx.fillRect(px + 9, py + 19, 5, 4);
+      ctx.fillStyle = "#fff9c4"; ctx.fillRect(px + 10, py + 19, 2, 2);
+      ctx.fillStyle = "#15243a"; ctx.fillRect(px + 1, py + 1, 24, 16);
       ctx.fillStyle = SKINS[S.skin].h; ctx.fillRect(px + 2, py + 2, 22, 14);
+      ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillRect(px + 4, py + 2, 15, 2);
+      ctx.fillStyle = "rgba(8,28,48,.28)"; ctx.fillRect(px + 3, py + 13, 19, 2);
       ctx.fillStyle = "#16283e"; ctx.fillRect(px + 8, py + 5, 16, 8);
       ctx.fillStyle = "#a8fbff"; ctx.fillRect(px + 12, py + 7, 9, 4);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(px + 13, py + 7, 3, 2);
       ctx.fillStyle = "#26374b"; ctx.fillRect(px + PW - 2, py + 18, 14, 6);
+      ctx.fillStyle = "#6b8298"; ctx.fillRect(px + PW, py + 18, 9, 2);
       ctx.fillStyle = "#ff72d3"; ctx.fillRect(px + PW + 7, py + 19, 3, 4);
       ctx.strokeStyle = "#81d4fa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 13, py + 2); ctx.lineTo(px + 13, py - 5); ctx.stroke();
       ctx.fillStyle = "#ffef89"; ctx.beginPath(); ctx.arc(px + 13, py - 6, 3, 0, 7); ctx.fill(); ctx.restore();
@@ -944,11 +1139,8 @@
     if (jefe) {
       const j = jefe;
       dibujarJefe(j);
-      ctx.fillStyle = "#000"; ctx.fillRect(200, 30, 240, 8); ctx.fillStyle = "#ff1744"; ctx.fillRect(200, 30, 240 * Math.max(0, j.hp) / j.hpMax, 8);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(j.nom + (j.fase === 2 ? " · FASE 2" : ""), 320, 40);
       const punto = puntoDebil(j);
       ctx.strokeStyle = "#fff270"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(punto.cx, punto.cy, 15, 0, 7); ctx.stroke();
-      ctx.fillStyle = "#fff270"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillText("DISPARA AL OJO", 320, 55);
     }
     if (reparacion && !reparacion.hecha) {
       ctx.fillStyle = "#80deea"; ctx.fillRect(reparacion.x - 8, SUELO - 30, 16, 30);
@@ -979,17 +1171,23 @@
     for (const o of obs) {
       if (o.dead || o.x < px || o.x > W) continue;
       ctx.fillStyle = "#ffeb3b"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.fillText("!", o.x + o.w / 2, Math.max(20, o.y - 4));
+      ctx.fillText("!", Math.min(vertical ? (W + 22) / 1.1 - 12 : W, o.x + o.w / 2), Math.max(20, o.y - 4));
+    }
+    ctx.restore();
+    if (jefe) {
+      ctx.fillStyle = "#000"; ctx.fillRect(200, 30, 240, 8); ctx.fillStyle = "#ff1744"; ctx.fillRect(200, 30, 240 * Math.max(0, jefe.hp) / jefe.hpMax, 8);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(jefe.nom + (jefe.fase === 2 ? " · FASE 2" : ""), 320, 40);
+      ctx.fillStyle = "#fff270"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillText("DISPARA AL OJO", 320, 55);
     }
     ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.font = "bold 18px system-ui, sans-serif";   // HUD
-    ctx.fillStyle = "#ff5252"; ctx.fillText("♥".repeat(Math.max(0, vidas)), 10, 8);
-    ctx.fillStyle = "#ffd54f"; ctx.fillText("● " + monTom, 10, 30);
-    if (arma) { ctx.fillStyle = "#fff"; ctx.fillText(arma.ic + " " + mun, 10, 52); }
-    ctx.fillStyle = "#fff"; ctx.fillText((ef.e ? "🛡️ " : "") + (ef.i > 0 ? "🧲 " : "") + (ef.l > 0 ? "⏳ " : "") + (ef.s > 0 ? "⭐" : ""), 10, 74);
-    if (combo > 1) { ctx.fillStyle = "#fff59d"; ctx.fillText("⚡ x" + combo, 10, 96); }
+    ctx.fillStyle = "#ff5252"; ctx.fillText("♥".repeat(Math.max(0, vidas)), hudX, 8, Math.max(1, 190 - hudX));
+    ctx.fillStyle = "#ffd54f"; ctx.fillText("● " + monTom, hudX, 30);
+    if (arma) { ctx.fillStyle = "#fff"; ctx.fillText(arma.ic + " " + mun, hudX, 52); }
+    ctx.fillStyle = "#fff"; ctx.fillText((ef.e ? "🛡️ " : "") + (ef.i > 0 ? "🧲 " : "") + (ef.l > 0 ? "⏳ " : "") + (ef.s > 0 ? "⭐" : ""), hudX, 74);
+    if (combo > 1) { ctx.fillStyle = "#fff59d"; ctx.fillText("⚡ x" + combo, hudX, 96); }
     if (supervivencia) {
       ctx.fillStyle = "#b5faff"; ctx.textAlign = "center"; ctx.font = "bold 16px system-ui, sans-serif";
-      ctx.fillText("SUPERVIVENCIA · " + Math.floor(tt) + " s", 320, 10);
+      ctx.fillText("SUPERVIVENCIA · " + Math.floor(tiempoSupervivencia) + " s", 320, 10);
     } else {
       ctx.fillStyle = "rgba(8,12,30,.8)"; ctx.fillRect(198, 10, 244, 12); ctx.strokeStyle = "#56e9f4"; ctx.lineWidth = 1; ctx.strokeRect(198, 10, 244, 12);
       ctx.fillStyle = "#ff65cd"; ctx.fillRect(200, 12, 240 * Math.min(1, dist / meta), 8);
@@ -1003,11 +1201,11 @@
       ctx.fillText("DESTRUYE AL ENEMIGO QUE ROBA LUZ", W / 2, 78);
     }
     if (tutorial >= 0) {
-      const pasos = ["Toca SALTAR", "Toca SALTAR de nuevo en el aire", "Desliza hacia abajo en DISPARAR (o ↓ / S)", "Toca DISPARAR"];
+      const pasos = ["Muévete con ◀ ▶ o A / D", "Toca SALTAR", "Toca SALTAR de nuevo en el aire", "Desliza hacia abajo en DISPARAR (o ↓ / S)", "Toca DISPARAR"];
       ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.fillRect(40, 100, W - 80, 46);
       ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = "bold 16px system-ui, sans-serif";
-      ctx.fillText("Práctica " + (tutorial + 1) + "/4: " + pasos[tutorial], W / 2, 114);
-    } else if (nivel === 1 && tt < 5 && modo === "jugando") { ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("⬅ SALTAR (dos toques: doble salto)  ·  DISPARAR ➡", W / 2, 90); }
+      ctx.fillText("Práctica " + (tutorial + 1) + "/5: " + pasos[tutorial], W / 2, 114);
+    } else if (nivel === 1 && tt < 5 && modo === "jugando") { ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("◀ ▶ MOVER  ·  SALTAR: doble salto  ·  DISPARAR", W / 2, 90); }
     ctx.restore();
     if (flash > 0) { ctx.fillStyle = "rgba(255,23,68," + flash * 1.6 + ")"; ctx.fillRect(0, 0, W, H); }   // destello rojo al recibir daño
   }
@@ -1120,9 +1318,9 @@
     } else if (v === "escena") {
       const n = NIV[esc - 1], anterior = esc === 1 ? 10 : esc - 1;
       h = cabecera("DESTINO " + String(esc).padStart(2, "0"), n.n, n.e) + ilusRegion(esc) +
-        `<div class="ms-lista">` + tarjeta("◆", "Reto", n.r) +
+        `<div class="ms-lista">` + tarjeta("◆", "Reto", n.r + " El orden y el ritmo de los obstáculos cambian en cada intento, con tramos de descanso.") +
         tarjeta("◎", "Enemigos", "Dispara al ojo marcado de los jefes; los saltos no los dañan. Cae sobre bichos, drones y torretas para derrotarlos.") +
-        tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. La ruta alta ofrece más orbes a cambio de más peligro.") +
+        tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. Cada región tiene una ruta alta distinta, con plataformas que cambian entre intentos y más orbes a cambio de más peligro.") +
         tarjeta("⚡", "Poder", S.jefesVencidos.includes(anterior) ? "Poder inicial durante 20 segundos: " + PODERES_JEFE[anterior - 1] + " (" + EFECTOS_JEFE[anterior - 1] + ")." : "Derrota al jefe anterior para desbloquear su poder temporal en esta región.") +
         tarjeta("🔧", "Estaciones y secretos", "Acércate a las estaciones para reparar puentes o desactivar trampas. Busca la pieza de historia en una plataforma.") +
         tarjeta("🎯", "Misión opcional", misionTexto(esc), S.misiones.includes(esc) ? "✅ Completada" : "15 ●") +
@@ -1137,7 +1335,7 @@
         grupo("Controles") + `<div class="ms-lista">` +
         opcion("ctltam", "⬡", "Tamaño", "Tamaño de controles", ["Pequeño", "Mediano", "Grande"][S.ctlTam]) +
         opcion("ctlpos", "↕", "Posición", "Posición de controles", ["Arriba", "Centro", "Abajo"][S.ctlPos]) + "</div>" +
-        `<p class="ms-nota">Para mover los controles, elige un tamaño menor que grande.</p>` + B("guardar", "💾 Guardar progreso") + volver();
+        `<p class="ms-nota">La dificultad se aplica al comenzar o reiniciar una partida. Ajusta el tamaño y la altura de los controles según tu comodidad.</p>` + B("guardar", "💾 Guardar progreso") + volver();
     } else if (v === "companeros") {
       h = cabecera("ALIADOS", "Compañeros", "Una pequeña ayuda para una gran misión.") +
         `<div class="ms-resumen"><span>PIEZAS DE HISTORIA</span><strong>${S.secretos.length} / 10</strong></div><p class="ms-nota">Su habilidad se activa al comenzar un intento.</p>` +
@@ -1158,7 +1356,7 @@
           EFECTOS_JEFE[i] + " · región " + (i === 9 ? 1 : i + 2), S.jefesVencidos.includes(i + 1) ? "ACTIVO" : "BLOQUEADO", S.jefesVencidos.includes(i + 1) ? "completada" : "bloqueada")).join("") + "</div>" + volver();
     } else if (v === "supervivencia") {
       h = cabecera("MODO ESPECIAL", "Supervivencia", "¿Cuánto tiempo puede resistir Chispa?") +
-        `<div class="ms-resumen"><span>RÉCORD PERSONAL</span><strong>Récord: ${Math.floor(S.recordSupervivencia)} segundos</strong></div><p class="ms-nota">Resiste el mayor tiempo posible: la velocidad aumenta y aparecen obstáculos de distintas regiones. No cambia las regiones ni las estrellas de campaña; los orbes y logros sí cuentan.</p>` + B("iniciarSupervivencia", "▶ Comenzar", "pri") + volver();
+        `<div class="ms-resumen"><span>RÉCORD PERSONAL</span><strong>Récord: ${Math.floor(S.recordSupervivencia)} segundos</strong></div><p class="ms-nota">Resiste el mayor tiempo posible: el escenario avanza automáticamente, la velocidad aumenta y aparecen obstáculos de distintas regiones. El tiempo se detiene al pausar o si el juego se interrumpe. No cambia las regiones ni las estrellas de campaña; los orbes y logros sí cuentan.</p>` + B("iniciarSupervivencia", "▶ Comenzar", "pri") + volver();
     } else if (v === "supervivenciafin") {
       h = `<h2>Fin de supervivencia</h2><p>Tiempo: ${d.tiempo} segundos · Récord: ${Math.floor(S.recordSupervivencia)} segundos.</p>` + B("iniciarSupervivencia", "↻ Reintentar", "pri") + B("menu", "Menú");
     } else if (v === "secretos") {
@@ -1169,7 +1367,7 @@
           (S.secretos.includes(i + 1) ? HISTORIA_SECRETA[i] : "🔒 Pieza de historia sin encontrar.") + "<br>" +
           (S.misiones.includes(i + 1) ? "✅ " : "🎯 ") + misionTexto(i + 1))).join("") + "</div>" + volver();
     } else if (v === "tutorialfin") {
-      h = "<h2>¡Práctica completada!</h2><p>Ya puedes combinar saltos, agacharte y disparar. Puedes repetir la práctica desde el menú.</p>" + B("menu", "Volver al menú", "pri");
+      h = "<h2>¡Práctica completada!</h2><p>Usa ◀ ▶ o A / D para moverte. Combina movimiento, saltos, agacharte y disparar. Puedes repetir la práctica desde el menú.</p>" + B("menu", "Volver al menú", "pri");
     } else if (v === "log") {
       h = cabecera("REGISTRO DE HAZAÑAS", "Logros", "Cada paso de Chispa deja huella en Lumen.") +
         `<div class="ms-resumen"><span>LOGROS CONSEGUIDOS</span><strong>${S.log.length} / ${Object.keys(LOG).length}</strong></div><div class="ms-lista">` +
@@ -1189,13 +1387,13 @@
   function escena(n) { esc = n; vista("escena"); }
 
   function acc(a) {
-    if (a === "seguir") { menu.hidden = true; modo = "jugando"; }
+    if (a === "seguir") { menu.hidden = true; modo = "jugando"; t0 = performance.now(); }
     else if (a === "jugar") { if (!S.intro) { S.intro = 1; guardar(); vista("historia"); } else escena(S.niv); }
     else if (a === "comenzar") escena(S.niv);
     else if (a === "hist") vista("historia");
     else if (a === "reg" || a === "opc" || a === "log" || a === "companeros" || a === "secretos" || a === "personalizar" || a === "habilidades" || a === "supervivencia") vista(a);
     else if (a === "volver") vista("principal");
-    else if (a === "menu") { modo = "menu"; tutorial = -1; sost = false; disp = false; agacha = false; vista("principal"); }
+    else if (a === "menu") { modo = "menu"; tutorial = -1; limpiarControles(); vista("principal"); }
     else if (a === "practica") { const previo = S.niv; empezar(1); S.niv = previo; poderTiempo = 0; tutorial = 0; }
     else if (/^n\d+$/.test(a)) { const n = +a.slice(1); if (n <= S.des) escena(n); }
     else if (a === "adelante") empezar(esc);
@@ -1232,48 +1430,125 @@
   cont.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) { b.blur(); acc(b.dataset.a); } });
 
   // ---------- 8. CONTROLES ----------
+  const entradas = { izquierda: new Set(), derecha: new Set(), salto: new Set(), disparo: new Set(), agachar: new Set() };
+  function actualizarControles() {
+    izquierda = entradas.izquierda.size > 0; derecha = entradas.derecha.size > 0;
+    sost = entradas.salto.size > 0; disp = entradas.disparo.size > 0; agacha = entradas.agachar.size > 0;
+  }
+  function limpiarControles() {
+    Object.values(entradas).forEach(e => e.clear());
+    origenDisparo.clear();
+    actualizarControles(); sp = 0; holdT = 0; corre = false; disparoPendiente = false;
+  }
   function alternar() {
-    if (modo === "jugando") { modo = "pausa"; sost = false; disp = false; agacha = false; vista("principal"); }
-    else if (modo === "pausa") { menu.hidden = true; modo = "jugando"; }
+    if (modo === "jugando") { modo = "pausa"; limpiarControles(); vista("principal"); }
+    else if (modo === "pausa") { menu.hidden = true; modo = "jugando"; t0 = performance.now(); }
   }
-  function boton(el, on, off) {
-    el.addEventListener("pointerdown", e => { e.preventDefault(); on(); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, () => off && off()));
+  function boton(el, accion) {
+    el.addEventListener("pointerdown", e => {
+      if (modo !== "jugando" || vertical) return;
+      e.preventDefault(); entradas[accion].add("p" + e.pointerId);
+      if (accion === "salto") sp = 0.12;
+      if (accion === "disparo") {
+        disparoPendiente = true;
+        if (e.isTrusted && el.setPointerCapture) el.setPointerCapture(e.pointerId);
+      }
+      actualizarControles();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, e => {
+      entradas[accion].delete("p" + e.pointerId);
+      if (accion === "disparo") entradas.agachar.delete("p" + e.pointerId);
+      actualizarControles();
+    }));
   }
-  boton($("bSalto"), () => { sp = 0.12; sost = true; }, () => { sost = false; });                  // botón izquierdo: saltar
-  boton($("bDisp"), () => { disp = true; }, () => { disp = false; });   // botón derecho: disparar
+  boton($("bIzq"), "izquierda");
+  boton($("bDer"), "derecha");
+  boton($("bSalto"), "salto");
+  boton($("bDisp"), "disparo");
   $("bMenu").addEventListener("click", alternar);
-  let y0 = 0;                                   // deslizar hacia abajo sobre DISPARAR = agacharse
-  $("bDisp").addEventListener("pointerdown", e => { y0 = e.clientY; });
-  $("bDisp").addEventListener("pointermove", e => { if (disp && e.clientY - y0 > 26) agacha = true; });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("bDisp").addEventListener(ev, () => { agacha = false; }));
-  const TS = ["arrowleft", "arrowup", "a", "z", " "], TD = ["arrowright", "x", "d"];
+  const origenDisparo = new Map();
+  $("bDisp").addEventListener("pointerdown", e => { if (modo === "jugando" && !vertical) origenDisparo.set(e.pointerId, e.clientY); });
+  $("bDisp").addEventListener("pointermove", e => {
+    if (origenDisparo.has(e.pointerId) && e.clientY - origenDisparo.get(e.pointerId) > 26) {
+      entradas.agachar.add("p" + e.pointerId); actualizarControles();
+    }
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("bDisp").addEventListener(ev, e => origenDisparo.delete(e.pointerId)));
+  const teclas = { arrowleft: "izquierda", a: "izquierda", arrowright: "derecha", d: "derecha",
+    arrowup: "salto", z: "salto", " ": "salto", x: "disparo", arrowdown: "agachar", s: "agachar" };
   addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
-    if (k === "p" || k === "escape") { alternar(); return; }
+    if (vertical) return;
+    if (k === "p" || k === "escape") { if (!e.repeat) alternar(); return; }
     if (modo !== "jugando") return;
-    if (k === "arrowdown" || k === "s") { e.preventDefault(); agacha = true; } else if (TS.includes(k)) { e.preventDefault(); sost = true; if (!e.repeat) sp = 0.12; } else if (TD.includes(k)) { e.preventDefault(); disp = true; }
+    const accion = teclas[k];
+    if (accion) {
+      e.preventDefault(); entradas[accion].add("k" + k);
+      if (accion === "salto" && !e.repeat) sp = 0.12;
+      if (accion === "disparo" && !e.repeat) disparoPendiente = true;
+      actualizarControles();
+    }
   });
-  addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (TD.includes(k)) disp = false; if (TS.includes(k)) sost = false; if (k === "arrowdown" || k === "s") agacha = false; });
+  addEventListener("keyup", e => {
+    const k = e.key.toLowerCase(), accion = teclas[k];
+    if (accion) { entradas[accion].delete("k" + k); actualizarControles(); }
+  });
+  addEventListener("blur", () => { if (modo === "jugando") alternar(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && modo === "jugando") alternar(); });
 
-  let t0 = performance.now();
   function bucle(t) {
-    const dt = Math.min(0.033, (t - t0) / 1000); t0 = t;
+    const transcurrido = Math.max(0, (t - t0) / 1000), dt = transcurrido > 1 ? 0 : transcurrido; t0 = t;
     flash = Math.max(0, flash - dt); sac = Math.max(0, sac - dt);
-    if (modo === "jugando") act(dt);
+    if (modo === "jugando" && !vertical) {
+      if (transcurrido > 1) {
+        alternar();
+        toast("Partida pausada por una interrupción");
+      } else {
+        let restante = transcurrido;
+        while (restante > 1e-9 && modo === "jugando") {
+          const paso = Math.min(0.016, restante);
+          if (supervivencia) tiempoSupervivencia += paso;
+          act(paso);
+          restante -= paso;
+        }
+      }
+    }
     dib(); requestAnimationFrame(bucle);
   }
   // Adapta el escenario a la forma de la pantalla: más alto en vertical, más ancho en horizontal
+  function alturaRuta(suelo, paso) { return 80 + paso * Math.max(0, Math.min(200, suelo - 110) - 80) / 4; }
   function ajustar() {
-    const ancho = innerWidth, alto = innerHeight, vert = alto > ancho;
-    const nueva = Math.round(Math.max(288, Math.min(vert ? 600 : 400, W * (vert ? alto - 170 : alto) / ancho)));
-    if (nueva === H) return;
-    const d = (nueva - 70) - SUELO;             // todo lo que ya existe se mueve junto con el suelo
-    py += d; obs.forEach(o => { o.y += d; }); mon.forEach(m => { m.y += d; }); plats.forEach(p => { p.y += d; });
+    const ancho = $("juego").clientWidth || innerWidth, alto = $("juego").clientHeight || innerHeight, vert = alto >= ancho;
+    $("orientacion").hidden = !vert;
+    if (vert && !vertical) limpiarControles();
+    if (!vert && vertical) t0 = performance.now();
+    vertical = vert;
+    const nueva = Math.round(Math.max(288, vert ? W * alto / ancho : Math.min(400, W * alto / ancho)));
+    const escala = vert ? ancho / W : Math.min(ancho / W, alto / nueva);
+    hudX = vert ? 10 : Math.max(10, Math.ceil((64 - (ancho - W * escala) / 2) / escala));
+    const margen = Math.min(72, Math.max(60, ancho * 0.17)) + parseFloat(getComputedStyle($("ctl")).paddingBottom) + 6;
+    const borde = vert ? 0 : (alto - nueva * escala) / 2;
+    const nuevoSuelo = Math.max(160, Math.min(nueva - 70, Math.floor((alto - margen - borde) / escala)));
+    const resolucion = Math.max(1, Math.min(3, escala * (window.devicePixelRatio || 1),
+      Math.sqrt(4000000 / (W * nueva)), 4096 / Math.max(W, nueva)));
+    const anchoLienzo = Math.round(W * resolucion), altoLienzo = Math.round(nueva * resolucion);
+    if (cv.width !== anchoLienzo || cv.height !== altoLienzo) {
+      cv.width = anchoLienzo; cv.height = altoLienzo;
+      ctx.setTransform(anchoLienzo / W, 0, 0, altoLienzo / nueva, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+    if (nueva === H && nuevoSuelo === SUELO) return;
+    const d = nuevoSuelo - SUELO;             // todo lo que ya existe se mueve junto con el suelo
+    const apoyo = enS && plats.find(p => p.pasoAlta !== undefined && Math.abs(py + PH - p.y) < 3 && px + PW > p.x && px < p.x + p.w);
+    const desplazar = o => { o.y += d + (o.pasoAlta === undefined ? 0 : alturaRuta(SUELO, o.pasoAlta) - alturaRuta(nuevoSuelo, o.pasoAlta)); };
+    py += d + (apoyo ? alturaRuta(SUELO, apoyo.pasoAlta) - alturaRuta(nuevoSuelo, apoyo.pasoAlta) : 0);
+    if (py < 0) { py = 0; vy = Math.max(0, vy); }
+    obs.forEach(o => { desplazar(o); if (o.base !== undefined) o.base += d; });
+    mon.forEach(desplazar); plats.forEach(desplazar);
+    armas.forEach(desplazar); poderes.forEach(desplazar);
     if (secreto) secreto.y += d;
     bal.forEach(b => { b.y += d; }); balE.forEach(b => { b.y += d; }); if (jefe) jefe.y += d;
-    H = nueva; SUELO = H - 70; cv.height = H;
+    H = nueva; SUELO = nuevoSuelo;
   }
   addEventListener("resize", ajustar);
   addEventListener("orientationchange", () => setTimeout(ajustar, 200));
@@ -1283,6 +1558,7 @@
   function prepararJuego() {
     setTimeout(() => {
       $("juego").hidden = false;
+      ajustar();
       vista("principal");
       $("carga").hidden = true;
     }, 1400);

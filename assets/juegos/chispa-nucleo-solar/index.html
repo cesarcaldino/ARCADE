@@ -7,6 +7,14 @@
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body oncontextmenu="return false">
+<div id="orientacion" role="status" aria-live="polite" hidden>
+  <div class="orientacion__contenido">
+    <div class="orientacion__icono" aria-hidden="true">↻</div>
+    <p class="orientacion__etiqueta">CHISPA // MODO HORIZONTAL</p>
+    <h1>Gira tu pantalla</h1>
+    <p>Para jugar, coloca tu dispositivo en horizontal o amplía la ventana.</p>
+  </div>
+</div>
 <div id="carga" role="status" aria-live="polite">
   <div class="carga__contenido">
     <p class="carga__etiqueta">SISTEMA LUMEN // INICIANDO</p>
@@ -22,8 +30,14 @@
   <canvas id="c" width="640" height="320" aria-label="Escenario del juego"></canvas>
   <button id="bMenu" aria-label="Menú">☰</button>
   <div id="ctl">
-    <button id="bSalto">⬆ SALTAR</button>
-    <button id="bDisp">💥 DISPARAR</button>
+    <div class="ctl-grupo ctl-direccion" role="group" aria-label="Movimiento">
+      <button id="bIzq" aria-label="Mover a la izquierda"><span aria-hidden="true">◀</span></button>
+      <button id="bDer" aria-label="Mover a la derecha"><span aria-hidden="true">▶</span></button>
+    </div>
+    <div class="ctl-grupo ctl-acciones" role="group" aria-label="Acciones">
+      <button id="bSalto" aria-label="Saltar"><span class="ctl-icono" aria-hidden="true">↑</span><span>SALTAR</span></button>
+      <button id="bDisp" aria-label="Disparar"><span class="ctl-icono" aria-hidden="true">✦</span><span>DISPARAR</span></button>
+    </div>
   </div>
 </div>
 <div id="menu" hidden><div class="caja" id="cont"></div></div>

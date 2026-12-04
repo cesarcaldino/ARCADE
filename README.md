@@ -7,6 +7,7 @@ Aplicación móvil que carga videojuegos hechos con HTML, CSS y JavaScript.
 - `lib/pantallas/carrusel_juegos.dart`: carrusel vertical de tarjetas que bajan solas; tocar la tarjeta destacada abre el juego.
 - `lib/pantallas/pantalla_juego.dart`: pantalla completa que carga `assets/juegos/<juego>/index.html` mediante `lib/widgets/vista_juego.dart` (WebView en Android/iOS, `<iframe>` en web).
 - `lib/datos/juegos.dart`: catálogo de juegos. Para añadir uno, agrega su entrada aquí y declara sus carpetas en `pubspec.yaml`.
+- Flutter no bloquea la orientación del dispositivo. Chispa pide girar la pantalla y pausa la partida mientras esté vertical.
 
 ```
 flutter run              # móvil
