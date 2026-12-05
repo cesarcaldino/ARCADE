@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/juegos.dart';
+import '../widgets/forzar_vertical.dart';
 import '../widgets/tarjeta_juego.dart';
 import 'pantalla_juego.dart';
 
@@ -31,6 +33,7 @@ class _CarruselJuegosState extends State<CarruselJuegos> {
     super.initState();
     _pagina = _paginaBase - _paginaBase % widget.juegos.length;
     _controlador = PageController(initialPage: _pagina, viewportFraction: 0.62);
+    _fijarVertical();
     _iniciarAutoavance();
   }
 
@@ -40,6 +43,14 @@ class _CarruselJuegosState extends State<CarruselJuegos> {
     _controlador.dispose();
     super.dispose();
   }
+
+  // La pantalla principal siempre en vertical; los juegos pueden rotar libremente.
+  void _fijarVertical() => SystemChrome.setPreferredOrientations(const [
+    DeviceOrientation.portraitUp,
+  ]);
+
+  void _liberarOrientacion() =>
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
 
   Juego _juegoEn(int pagina) => widget.juegos[pagina % widget.juegos.length];
 
@@ -69,6 +80,7 @@ class _CarruselJuegosState extends State<CarruselJuegos> {
       return;
     }
     _detenerAutoavance();
+    _liberarOrientacion();
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
@@ -84,100 +96,103 @@ class _CarruselJuegosState extends State<CarruselJuegos> {
         ),
       ),
     );
+    _fijarVertical();
     if (mounted) _iniciarAutoavance();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0F121B),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, 4),
-              child: Text(
-                'ARCADE LAB',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 6,
+    return ForzarVertical(
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0F121B),
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 24, 24, 4),
+                child: Text(
+                  'ARCADE LAB',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 6,
+                  ),
                 ),
               ),
-            ),
-            const Text(
-              'Elige tu aventura',
-              style: TextStyle(color: Colors.white54, fontSize: 15),
-            ),
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (n) {
-                  if (n is ScrollStartNotification && n.dragDetails != null) {
-                    _detenerAutoavance();
-                  } else if (n is ScrollEndNotification) {
-                    if (_temporizador?.isActive != true) _iniciarAutoavance();
-                  }
-                  return false;
-                },
-                child: PageView.builder(
-                  controller: _controlador,
-                  scrollDirection: Axis.vertical,
-                  onPageChanged: (p) => setState(() => _pagina = p),
-                  itemBuilder: (context, i) => AnimatedBuilder(
-                    animation: _controlador,
-                    builder: (context, hijo) {
-                      double pagina = _pagina.toDouble();
-                      if (_controlador.hasClients &&
-                          _controlador.position.haveDimensions) {
-                        pagina = _controlador.page ?? pagina;
-                      }
-                      final distancia = (i - pagina).abs().clamp(0.0, 1.0);
-                      return Opacity(
-                        opacity: 1 - distancia * 0.5,
-                        child: Transform.scale(
-                          scale: 1 - distancia * 0.18,
-                          child: hijo,
+              const Text(
+                'Elige tu aventura',
+                style: TextStyle(color: Colors.white54, fontSize: 15),
+              ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n is ScrollStartNotification && n.dragDetails != null) {
+                      _detenerAutoavance();
+                    } else if (n is ScrollEndNotification) {
+                      if (_temporizador?.isActive != true) _iniciarAutoavance();
+                    }
+                    return false;
+                  },
+                  child: PageView.builder(
+                    controller: _controlador,
+                    scrollDirection: Axis.vertical,
+                    onPageChanged: (p) => setState(() => _pagina = p),
+                    itemBuilder: (context, i) => AnimatedBuilder(
+                      animation: _controlador,
+                      builder: (context, hijo) {
+                        double pagina = _pagina.toDouble();
+                        if (_controlador.hasClients &&
+                            _controlador.position.haveDimensions) {
+                          pagina = _controlador.page ?? pagina;
+                        }
+                        final distancia = (i - pagina).abs().clamp(0.0, 1.0);
+                        return Opacity(
+                          opacity: 1 - distancia * 0.5,
+                          child: Transform.scale(
+                            scale: 1 - distancia * 0.18,
+                            child: hijo,
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 10,
                         ),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 10,
-                      ),
-                      child: TarjetaJuego(
-                        juego: _juegoEn(i),
-                        destacada: i == _pagina,
-                        onTap: () => _alTocar(i),
+                        child: TarjetaJuego(
+                          juego: _juegoEn(i),
+                          destacada: i == _pagina,
+                          onTap: () => _alTocar(i),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16, top: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var j = 0; j < widget.juegos.length; j++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: j == _pagina % widget.juegos.length ? 22 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: j == _pagina % widget.juegos.length
-                            ? Colors.amberAccent
-                            : Colors.white24,
-                        borderRadius: BorderRadius.circular(4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16, top: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var j = 0; j < widget.juegos.length; j++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: j == _pagina % widget.juegos.length ? 22 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: j == _pagina % widget.juegos.length
+                              ? Colors.amberAccent
+                              : Colors.white24,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
