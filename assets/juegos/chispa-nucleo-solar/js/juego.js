@@ -35,12 +35,29 @@
     { alturas: [0, 1, 3, 4, 2], anchos: [100, 115, 120, 95, 105], huecos: [60, 50, 45, 55] },
     { alturas: [0, 2, 4, 1, 3], anchos: [115, 100, 110, 120, 95], huecos: [50, 45, 60, 55] }
   ];
+  function disenoRuta(n, variante) {
+    const base = RUTAS_ALTAS[n - 1];
+    if (variante === 0) return base;
+    if (variante === 1) {
+      const indices = [0, 1, 3, 4];
+      return {
+        alturas: indices.map(i => base.alturas[i]),
+        anchos: indices.map(i => base.anchos[i]),
+        huecos: [base.huecos[0], base.huecos[1], base.huecos[3]]
+      };
+    }
+    return {
+      alturas: [base.alturas[0], base.alturas[1], Math.floor((base.alturas[1] + base.alturas[2]) / 2), ...base.alturas.slice(2)],
+      anchos: [base.anchos[0], base.anchos[1], 100, ...base.anchos.slice(2)],
+      huecos: [base.huecos[0], 40, 40, ...base.huecos.slice(2)]
+    };
+  }
   const DIF = [{ n: "Fácil", l: 5, v: 0.88 }, { n: "Normal", l: 3, v: 1 }, { n: "Difícil", l: 2, v: 1.15 }];
   const INTRO = [
     "En la ciudad de Lumen, las luces nunca se apagaban… hasta la noche del Gran Apagón.",
     "Una máquina oscura robó el Núcleo Solar, el corazón de energía que iluminaba cada calle. Sin él, los drones patrullan y los bichos de metal reinan en las sombras.",
     "Chispa, un pequeño robot reparador con un cañón de luz, decidió recuperarlo. Tendrá que cruzar diez regiones hasta la cima de la torre.",
-    "Usa ◀ y ▶ o las flechas izquierda / derecha y A / D para moverte. Salta con SALTAR, ↑, Z o espacio (dos toques: doble salto; mantén SALTAR mientras avanzas para correr) y usa DISPARAR o X para atacar hacia delante. Desliza hacia abajo sobre DISPARAR (o usa ↓ / S) para agacharte. En cada región hay una ruta alta opcional con premios y una ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y llega a la bandera. ¡Buena suerte!",
+    "Usa ◀ y ▶ o las flechas izquierda / derecha y A / D para moverte. Salta con SALTAR, ↑, Z o espacio (dos toques: doble salto; mantén SALTAR mientras avanzas para correr) y usa DISPARAR o X para atacar hacia delante. Toca DISPARAR para un disparo, mantenlo para disparar continuamente o desliza enseguida hacia abajo para agacharte sin disparar (también puedes usar ↓ / S). En cada región hay una ruta alta opcional con premios y una ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y llega a la bandera. ¡Buena suerte!",
     "Cae sobre bichos, drones y torretas para derrotarlos y rebotar. Los saltos no dañan a los jefes ni destruyen los obstáculos."
   ];
   const FINAL = [
@@ -63,34 +80,60 @@
 
   // ---------- 2. PROGRESO GUARDADO ----------
   let S = { des: 1, est: {}, log: [], armas: [], orbes: 0, mej: [0, 0, 0], skins: [0], skin: 0, mus: true, dif: 1, son: true, vib: true, niv: 1, intro: 0, kills: 0, coins: 0, jumps: 0,
-    secretos: [], misiones: [], companero: 0, ctlTam: 2, ctlPos: 2,
+    secretos: [], misiones: [], desafios: [], companero: 0, ctlTam: 2, ctlPos: 2,
     jefesVencidos: [], accesorio: 0, estela: 0, recordSupervivencia: 0, // new property for tracking weapon usage
     weaponUsage: {} }; // stores count of times each weapon (by name) was fired
+  let errorCarga = false;
   try {
-    const previo = JSON.parse(localStorage.getItem("chispa") || "{}");
+    const guardado = localStorage.getItem("chispa");
+    const previo = guardado === null ? {} : JSON.parse(guardado);
+    if (!previo || typeof previo !== "object" || Array.isArray(previo)) throw new Error("Guardado inválido");
+    const candidato = { ...S, ...previo };
+    const objeto = valor => valor !== null && typeof valor === "object" && !Array.isArray(valor);
+    if (!Array.isArray(candidato.armas) || !Array.isArray(candidato.log) || !Array.isArray(candidato.skins) ||
+        !Array.isArray(candidato.mej) || candidato.mej.length !== 3 ||
+        !candidato.mej.every((valor, i) => Number.isInteger(valor) && valor >= 0 && valor <= [3, 4, 3][i]) ||
+        !Number.isInteger(candidato.dif) || candidato.dif < 0 || candidato.dif >= DIF.length ||
+        !Number.isInteger(candidato.skin) || candidato.skin < 0 || candidato.skin > 5 ||
+        !Number.isInteger(candidato.des) || candidato.des < 1 || candidato.des > 10 ||
+        !Number.isInteger(candidato.niv) || candidato.niv < 1 || candidato.niv > 10 ||
+        !["orbes", "kills", "coins", "jumps"].every(clave => Number.isSafeInteger(candidato[clave]) && candidato[clave] >= 0) ||
+        !["son", "mus", "vib"].every(clave => typeof candidato[clave] === "boolean") ||
+        ![0, 1, false, true].includes(candidato.intro) ||
+        !objeto(candidato.est) || !Object.values(candidato.est).every(valor => Number.isInteger(valor) && valor >= 0 && valor <= 3) ||
+        !objeto(candidato.weaponUsage) || !Object.values(candidato.weaponUsage).every(valor => Number.isSafeInteger(valor) && valor >= 0)) {
+      throw new Error("Guardado inválido");
+    }
     Object.assign(S, previo);
     if (previo && !Object.prototype.hasOwnProperty.call(previo, "jefesVencidos")) {
       S.jefesVencidos = NIV.map((_, i) => i + 1).filter(n => n < S.des || (n === 10 && Array.isArray(S.log) && S.log.includes("heroe")));
     }
-  } catch (e) {}
+  } catch (e) { errorCarga = true; }
   S.armas = (S.armas || []).filter(x => typeof x === "number");
   S.secretos = Array.isArray(S.secretos) ? [...new Set(S.secretos.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
   S.misiones = Array.isArray(S.misiones) ? [...new Set(S.misiones.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
+  S.desafios = Array.isArray(S.desafios) ? [...new Set(S.desafios.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
   S.jefesVencidos = Array.isArray(S.jefesVencidos) ? [...new Set(S.jefesVencidos.filter(x => Number.isInteger(x) && x >= 1 && x <= 10))] : [];
-  if (!Number.isInteger(S.accesorio) || S.accesorio < 0 || S.accesorio > 3) S.accesorio = 0;
-  if (!Number.isInteger(S.estela) || S.estela < 0 || S.estela > 3) S.estela = 0;
+  if (!Number.isInteger(S.accesorio) || S.accesorio < 0 || S.accesorio > 5) S.accesorio = 0;
+  if (!Number.isInteger(S.estela) || S.estela < 0 || S.estela > 5) S.estela = 0;
   if (!Number.isFinite(S.recordSupervivencia) || S.recordSupervivencia < 0) S.recordSupervivencia = 0;
   if (!Number.isInteger(S.companero) || S.companero < 0 || S.companero > 2) S.companero = 0;
   if (!Number.isInteger(S.ctlTam) || S.ctlTam < 0 || S.ctlTam > 2) S.ctlTam = 2;
   if (!Number.isInteger(S.ctlPos) || S.ctlPos < 0 || S.ctlPos > 2) S.ctlPos = 2;
   function guardar() {
+    if (errorCarga) return false;
     try { localStorage.setItem("chispa", JSON.stringify(S)); return localStorage.getItem("chispa") !== null; }
     catch (e) { return false; }
   }
   const $ = id => document.getElementById(id);
   let tmr;
   function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(tmr); tmr = setTimeout(() => { e.hidden = true; }, 2800); }
-  function logro(id) { if (S.log.includes(id)) return; S.log.push(id); guardar(); toast("🏆 Logro: " + LOG[id][0]); }
+  function logro(id) {
+    if (S.log.includes(id)) return;
+    S.log.push(id);
+    const nombre = "🏆 Logro: " + LOG[id][0];
+    toast(guardar() ? nombre : nombre + " · No se pudo guardar el progreso");
+  }
 
   // ---------- 3. SONIDO Y VIBRACIÓN ----------
   let ac;
@@ -98,9 +141,10 @@
     salto: [[400, .07, "square"], [600, .07, "square"]], disp: [[900, .04, "square"]], doble: [[700, .05, "square"], [1000, .07, "square"]], poder: [[600, .07], [900, .07], [1200, .1]],
     boom: [[200, .06, "sawtooth"], [120, .1, "sawtooth"]], moneda: [[880, .06], [1320, .09]],
     dano: [[220, .12, "sawtooth"], [150, .2, "sawtooth"]], nivel: [[523, .12], [659, .12], [784, .12], [1047, .3]],
-    perder: [[330, .18, "sawtooth"], [247, .18, "sawtooth"], [165, .35, "sawtooth"]]
+    perder: [[330, .18, "sawtooth"], [247, .18, "sawtooth"], [165, .35, "sawtooth"]],
+    avisoJefe: [[310, .08, "triangle"], [390, .08, "triangle"]]
   };
-  const VIB = { salto: 8, doble: 8, disp: 5, boom: 15, moneda: 10, dano: [60, 30, 60], nivel: [30, 40, 60], perder: [100, 50, 150] };
+  const VIB = { salto: 8, doble: 8, disp: 5, boom: 15, moneda: 10, dano: [60, 30, 60], nivel: [30, 40, 60], perder: [100, 50, 150], avisoJefe: 8 };
   function son(n) {
     if (S.vib && navigator.vibrate) { try { navigator.vibrate(VIB[n]); } catch (e) {} }
     if (!S.son) return;
@@ -128,11 +172,13 @@
   let saltos = 0, sp = 0, disp = false, cd = 0, inv = 0, vidas = 3, obs = [], bal = [], balE = [], mon = [], part = [], prox = 0;
   let kills = 0, monSp = 0, monTom = 0, dano = false, jefe = null, bandera = null, sost = false, holdT = 0, corre = false;
   let combo = 0, orbesRecogidos = 0, especialUsada = false, reparacion = null, secreto = null, secretoCreado = false, tutorial = -1;
+  let plataformasVisitadas = new Set();
   let bolsaObstaculos = [], ultimoObstaculo = null;
   let tramoActual = null, tandasTramo = 0;
   let supervivencia = false, tiempoSupervivencia = 0, poderJefe = 0, poderTiempo = 0, escudoJefe = false, dificultadPartida = 1;
   let evento = null, proximoEvento = 18, eventosHechos = 0;
   let izquierda = false, derecha = false, disparoPendiente = false;
+  let expresion = "", tiempoExpresion = 0, derrotaJefe = null;
   let t0 = performance.now();
 
   const HISTORIA_SECRETA = [
@@ -162,8 +208,9 @@
     "aumenta el daño", "reduce la gravedad", "elimina proyectiles cercanos", "destruye enemigos cercanos",
     "ralentiza el avance", "evita el daño"
   ];
-  const ACCESORIOS = ["Ninguno", "Antena estrella", "Visor neón", "Corona solar"];
-  const ESTELAS = ["Ninguna", "Cian", "Rosa", "Dorada"];
+  const ACCESORIOS = ["Ninguno", "Antena estrella", "Visor neón", "Corona solar", "Antena rayo", "Antena lunar"];
+  const ESTELAS = ["Ninguna", "Cian", "Rosa", "Dorada", "Violeta", "Verde"];
+  const REQUISITOS_PERSONALIZACION = [0, 3, 5, 8, 5, 9];
   const HISTORIA_AMBIENTE = [
     "RED DE FAROLAS: SIN ENERGÍA", "MERCADO: COMPARTIR ES LUZ",
     "PUENTE: SUMINISTROS PARA TODOS", "DRONES: ENTREGA DE LUZ",
@@ -172,13 +219,20 @@
     "ZONA ROJA: ÚLTIMA LUZ", "NÚCLEO: ENERGÍA DE LUMEN"
   ];
   const misionTexto = n => n % 2 ? "Completa la región disparando solo el cañón básico." : "Completa la región recogiendo al menos 12 orbes.";
+  const DESAFIOS = [
+    { texto: "Completa la región tras aterrizar en 3 plataformas distintas de la ruta alta.", cumplido: () => plataformasVisitadas.size >= 3 },
+    { texto: "Completa la región tras derrotar a 5 enemigos.", cumplido: () => kills >= 5 },
+    { texto: "Completa la región tras activar la estación y recoger 6 orbes.", cumplido: () => reparacion && reparacion.hecha && orbesRecogidos >= 6 }
+  ];
+  const desafioRegion = n => DESAFIOS[(n - 1) % DESAFIOS.length];
   function aplicarControles() {
     const estilo = document.documentElement.style;
     estilo.setProperty("--ctl-tam", ["60%", "85%", "100%"][S.ctlTam]);
     estilo.setProperty("--ctl-pos", ["start", "center", "end"][S.ctlPos]);
   }
 
-  function empezar(n, modoSupervivencia = false) {
+  function empezar(n, modoSupervivencia = false, modoPractica = false) {
+    const falloSupervivencia = supervivencia && (modo === "jugando" || modo === "pausa") && !guardarSupervivencia();
     supervivencia = modoSupervivencia;
     nivel = n; cfg = { ...NIV[n - 1], t: supervivencia
       ? ["pico", "barrera", "mina", "bicho", "dron", "caja", "torreta", "laser", "sierra", "portal", "hueco"]
@@ -191,17 +245,20 @@
     obs = []; bal = []; balE = []; mon = []; part = []; prox = vel * 1.5;
     kills = 0; monSp = 0; monTom = 0; dano = false; jefe = null; bandera = null; holdT = 0; corre = false;
     combo = 0; orbesRecogidos = 0; especialUsada = false; reparacion = null; secreto = null; secretoCreado = false; tutorial = -1;
+    plataformasVisitadas = new Set();
     bolsaObstaculos = []; ultimoObstaculo = null; tramoActual = null; tandasTramo = 0;
     evento = null; proximoEvento = 18; eventosHechos = 0;
+    expresion = ""; tiempoExpresion = 0; derrotaJefe = null;
     const anterior = n === 1 ? 10 : n - 1;
-    poderJefe = !supervivencia && S.jefesVencidos.includes(anterior) ? anterior : 0;
+    poderJefe = !supervivencia && !modoPractica && S.jefesVencidos.includes(anterior) ? anterior : 0;
     poderTiempo = poderJefe ? 20 : 0; escudoJefe = poderJefe === 1;
     if (supervivencia) { meta = Infinity; miniHecho = true; forkHecho = true; secretoCreado = true; }
     limpiarControles();
     if (S.companero === 2 && S.secretos.length >= COMPANEROS[2].requiere) ef.e = true;
     if (!supervivencia) S.niv = n;
     modo = "jugando"; $("menu").hidden = true;
-    if (poderJefe) toast("⚡ " + PODERES_JEFE[poderJefe - 1] + " · 20 segundos");
+    if (falloSupervivencia) toast("No se pudo guardar el récord ni los orbes de supervivencia");
+    else if (poderJefe) toast("⚡ " + PODERES_JEFE[poderJefe - 1] + " · 20 segundos");
   }
 
   const rc = (ax, ay, aw, ah, bx, by, bw, bh) => ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
@@ -251,6 +308,12 @@
     return tramoActual;
   }
 
+  function separacionSegura() {
+    const velocidadMaxima = vel * 1.5 * (cfg.viento ? 1.3 : 1) * 1.12;
+    // Reserva tiempo entre tandas al correr y contempla enemigos que se aproximan.
+    return velocidadMaxima * 0.8 + 110 + PW + (W + 10) * 130 / (velocidadMaxima + 130);
+  }
+
   function aparecer(dx, tipo) {
     const t = tipo || elegirObstaculo(), r = Math.random, x = W + 40 + (dx || 0);
     const o = { t, x, hp: 1, vx: 0, cd: 0.5 + r(), ph: r() * 6 };
@@ -276,17 +339,21 @@
     if (inv > 0 || ef.s > 0 || (poderJefe === 10 && poderTiempo > 0)) return;
     if (escudoJefe && poderTiempo > 0) { escudoJefe = false; inv = 1; son("poder"); toast("🛡️ El escudo del Farolero te protegió"); return; }
     if (ef.e) { ef.e = false; inv = 1; flash = 0.15; son("poder"); toast("🛡️ ¡El escudo te protegió!"); return; }
-    vidas--; combo = 0; inv = 1.3; dano = true; flash = 0.3; sac = 0.3; son("dano");
+    vidas--; combo = 0; inv = 1.3; dano = true; flash = 0.3; sac = 0.3; expresion = "dolor"; tiempoExpresion = 1; son("dano");
     if (vidas <= 0) fin(false);
   }
 
+  function guardarSupervivencia() {
+    S.recordSupervivencia = Math.max(S.recordSupervivencia, Math.floor(tiempoSupervivencia));
+    return guardar();
+  }
+
   function fin(gana) {
-    modo = "fin"; limpiarControles(); let e = 0;
+    modo = "fin"; limpiarControles(); let e = 0, desafioLogrado = false;
     if (supervivencia) {
       const tiempo = Math.floor(tiempoSupervivencia);
-      S.recordSupervivencia = Math.max(S.recordSupervivencia, tiempo);
       son("perder");
-      if (!guardar()) toast("No se pudo guardar el récord");
+      if (!guardarSupervivencia()) toast("No se pudo guardar el récord ni los orbes de supervivencia");
       setTimeout(() => { modo = "menu"; vista("supervivenciafin", { tiempo }); }, 700);
       return;
     }
@@ -302,10 +369,13 @@
         S.misiones.push(nivel); S.orbes += 15;
         toast("🎯 Misión completada: +15 orbes");
       }
+      if (!S.desafios.includes(nivel) && desafioRegion(nivel).cumplido()) {
+        S.desafios.push(nivel); S.orbes += 10; desafioLogrado = true;
+      }
       son("nivel");
     } else son("perder");
     if (!guardar()) toast("No se pudo guardar el progreso en este navegador");
-    setTimeout(() => { modo = "menu"; vista(gana && nivel === 10 ? "final" : "res", { gana, e }); }, 700);
+    setTimeout(() => { modo = "menu"; vista(gana && nivel === 10 ? "final" : "res", { gana, e, desafioLogrado }); }, 700);
   }
 
   // ---------- ARMAS: una distinta en cada región ----------
@@ -317,7 +387,7 @@
     { n: "Cohete", ic: "🚀", mun: 12, cd: 0.55, f: (x, y) => [{ x, y, vx: 420, dm: 4, coh: 1, w: 14, h: 8, c: "#ff9100" }] },
     { n: "Orbe", ic: "🔮", mun: 14, cd: 0.5, f: (x, y) => [{ x, y, vx: 300, dm: 5, per: 1, hit: new Set(), w: 26, h: 26, c: "#b388ff" }] },
     { n: "Rayo", ic: "🌩️", mun: 16, cd: 0.45, f: (x, y) => [{ x: x + W / 2, y, vx: 0, dm: 2, per: 1, hit: new Set(), w: W, h: 6, life: 0.12, c: "#e1f5fe" }] },
-    { n: "Escopeta", ic: "💢", mun: 18, cd: 0.5, f: (x, y) => Array.from({ length: 5 }, () => ({ x, y, vx: 560 + Math.random() * 120, vy: Math.random() * 200 - 100, dm: 1, life: 0.4, c: "#ffcc80" })) },
+    { n: "Escopeta", ic: "💢", mun: 18, cd: 0.5, f: (x, y) => Array.from({ length: 5 }, () => ({ x, y, vx: 560 + Math.random() * 120, vy: Math.random() * 200 - 100, dm: 1, life: 0.7, c: "#ffcc80" })) },
     { n: "Teledirigido", ic: "🎯", mun: 20, cd: 0.3, f: (x, y) => [{ x, y, vx: 420, dm: 2, hom: 1, w: 12, h: 6, c: "#69f0ae" }] },
     { n: "Cañón Solar", ic: "☀️", mun: 12, cd: 0.5, f: (x, y) => [{ x, y, vx: 480, dm: 3, per: 1, hit: new Set(), w: 46, h: 30, c: "#ffd740" }] }
   ];
@@ -363,12 +433,20 @@ function getWeaponUsage() {
 
   const MEJ = [{ n: "Vida extra", c: 30, max: 3 }, { n: "Más munición", c: 25, max: 4 }, { n: "Disparo rápido", c: 40, max: 3 }];
   const SKINS = [{ n: "Azul", b: "#4fc3f7", h: "#81d4fa", c: 0 }, { n: "Verde", b: "#66bb6a", h: "#a5d6a7", c: 20 },
-                 { n: "Rosa", b: "#ec407a", h: "#f48fb1", c: 30 }, { n: "Dorado", b: "#ffca28", h: "#ffe082", c: 50 }];
+                 { n: "Rosa", b: "#ec407a", h: "#f48fb1", c: 30 }, { n: "Dorado", b: "#ffca28", h: "#ffe082", c: 50 },
+                 { n: "Violeta", b: "#8e62d9", h: "#c5a1ff", c: 40 }, { n: "Plateado", b: "#8faab9", h: "#e1f4fa", c: 60 }];
   const PODER = [{ ic: "🛡️", n: "Escudo: bloquea un golpe" }, { ic: "🧲", n: "Imán: atrae los orbes" }, { ic: "⏳", n: "Tiempo lento" }, { ic: "⭐", n: "Invencible por 6 segundos" }];
   const DLG = ["Las luces se apagan… ¡y tú con ellas!", "¡Nadie cruza mis dominios!", "Este puente es mío.", "Mis drones te verán caer.",
                "¡Te aplastaré como a una lata!", "La gravedad me obedece.", "Nadie pasa mi vigilancia.", "Soy el motor de esta fábrica.",
                "Mi mirada apaga cualquier luz.", "El Núcleo Solar es mío. ¡Jamás lo tendrás!"];
-  function comprar(i, tipo) {
+  const DLG_VIGIA = ["La calle es mía.", "¡Fuera del mercado!", "No cruzarás el puente.", "Tengo tu señal.",
+    "Alto en el almacén.", "Te atraparé en órbita.", "Zona vigilada.", "La fábrica está cerrada.",
+    "Te tengo a la vista.", "No llegarás al Núcleo."];
+  const DLG_DERROTA = ["La farola vuelve a brillar.", "El mercado recupera su luz.", "El puente vuelve a estar libre.",
+    "Los drones dejan de vigilar.", "El almacén queda despejado.", "La Luna vuelve a brillar.",
+    "La torre recupera su señal.", "La fábrica vuelve a funcionar.", "La Zona Roja respira de nuevo.",
+    "El Gran Apagón ha caído."];
+  function comprar(i, tipo, destino = "tienda") {
     const previo = { orbes: S.orbes, mej: S.mej.slice(), skins: S.skins.slice(), skin: S.skin };
     let cambio = false;
     if (tipo === 0) {
@@ -380,7 +458,7 @@ function getWeaponUsage() {
     else if (S.orbes < SKINS[i].c) toast("Te faltan orbes de luz");
     else { S.orbes -= SKINS[i].c; S.skins.push(i); S.skin = i; cambio = true; }
     if (cambio && !guardar()) { Object.assign(S, previo); toast("No se pudo guardar; no se aplicó el cambio"); }
-    vista("tienda");
+    vista(destino);
   }
   const PENT = [0, 3, 5, 7, 10, 12, 15];
   function nota() {                             // música de fondo generada en vivo: cambia con cada región
@@ -414,7 +492,8 @@ function getWeaponUsage() {
   function nuevoJefe(mini) {                    // mini = vigía de mitad de región: más pequeño y débil
     const d = JEFES[nivel - 1], k = mini ? 0.75 : 1, w = d.w * k, h = d.h * k;
     const hp = Math.round((mini ? d.hp * 0.4 + 2 : d.hp) * [0.8, 1, 1.25][dificultadPartida]);
-    return { ...d, w, h, hp, hpMax: hp, mini, fase: 1, nom: mini ? "Vigía de " + cfg.n : d.n, x: W + 80, y: SUELO - h, cd: 2, n: 0, estado: "" };
+    return { ...d, w, h, hp, hpMax: hp, mini, fase: 1, nom: mini ? "Vigía de " + cfg.n : d.n,
+      x: W + 80, y: SUELO - h, cd: 2, n: 0, estado: "", entrada: 2.4, avisoSonado: false };
   }
   function puntoDebil(j) {
     const [x, y] = ASPECTOS_JEFE[nivel - 1].ojo;
@@ -423,49 +502,90 @@ function getWeaponUsage() {
   }
   function moverJefe(dt) {
     const j = jefe;
+    j.entrada = Math.max(0, j.entrada - dt);
     if (j.estado !== "carga" && j.x > 500) j.x -= 120 * dt;          // entra a escena
     j.cd -= dt;
+    if (j.cd <= 0.7 && j.estado !== "carga" && !j.avisoSonado) { j.avisoSonado = true; son("avisoJefe"); }
+    if (j.estado !== "carga" && j.x <= 500 && j.pat !== "carga") {
+      const destino = 470 + Math.sin(tt * (nivel === 7 ? 1.1 : 0.7) + nivel) * (j.pat === "volador" ? 22 : 14);
+      j.x += Math.max(-35 * dt, Math.min(35 * dt, destino - j.x));
+    }
     if (j.pat === "tirador") {                                      // dispara bajo y alto, y suelta drones
       if (j.cd <= 0) {
-        const alto = j.n++ % 2;
-        balE.push({ x: j.x, y: alto ? SUELO - 85 : SUELO - 12, vx: -(260 + nivel * 12) * (j.fase === 2 ? 1.15 : 1) });
-        if (j.n % 4 === 0) obs.push({ t: "dron", x: W + 40, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 0 });
-        j.cd = (1.5 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.75 : 1);
+        const turno = j.n++, alto = turno % 2;
+        const y = nivel === 7 ? SUELO - [12, 55, 85][turno % 3] : alto ? SUELO - 85 : SUELO - 12;
+        const vx = -(260 + nivel * 12) * (nivel === 3 && !alto ? 0.85 : 1) * (j.fase === 2 ? 1.15 : 1);
+        balE.push({ x: j.x, y, vx });
+        if ((nivel === 3 && j.fase === 2 && alto) || (nivel === 1 && j.fase === 2 && alto) ||
+            (nivel === 7 && j.fase === 2 && !alto)) {
+          balE.push({ x: j.x + (nivel === 3 ? 80 : 65), y, vx });
+        } else if (nivel === 10 && j.fase === 2 && turno % 4 === 3) {
+          balE.push({ x: j.x + 45, y: SUELO - 12, vx: vx * 0.9 });
+        }
+        if (j.n % 4 === 0) obs.push({ t: "dron", x: W - 34, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 90, cd: 0, ph: 0 });
+        j.cd = (1.5 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.9 : 1);
+        j.avisoSonado = false;
       }
     } else if (j.pat === "carga") {                                 // parpadea en rojo y embiste: ¡salta!
-      if (j.estado === "carga") { j.x -= (j.fase === 2 ? 600 : 520) * dt; if (j.x < -j.w - 20) { j.estado = ""; j.x = W + 60; j.cd = j.fase === 2 ? 1.5 + Math.random() : 2 + Math.random() * 2; } }
-      else if (j.cd <= 0 && j.x <= 505) j.estado = "carga";
+      if (j.estado === "carga") {
+        const progreso = Math.max(0, Math.min(1, (500 - j.x) / (520 + j.w)));
+        const velocidadCarga = nivel === 5 ? 420 + progreso * 140 : nivel === 8 ? 460 : 520;
+        j.x -= (velocidadCarga + (j.fase === 2 ? 70 : 0)) * dt;
+        j.y = SUELO - j.h - (nivel === 2 ? Math.sin(progreso * Math.PI) * (j.fase === 2 ? 58 : 40) : 0);
+        if (j.x < -j.w - 20) {
+          j.estado = ""; j.x = W + 60; j.y = SUELO - j.h;
+          j.cd = j.fase === 2 ? 1.5 + Math.random() : 2 + Math.random() * 2; j.avisoSonado = false;
+        }
+      } else if (j.cd <= 0 && j.x <= 505) {
+        j.estado = "carga"; j.n++;
+        if ((nivel === 8 && (j.fase === 2 || j.n % 2 === 0)) || (j.fase === 2 && j.n % 2 === 0)) {
+          balE.push({ x: j.x + 35, y: SUELO - 12, vx: nivel === 8 ? -260 : -220, color: "#ffbd67" });
+          if (nivel === 8 && j.fase === 2 && j.n % 2 === 0) balE.push({ x: j.x + 105, y: SUELO - 12, vx: -260, color: "#ffbd67" });
+        }
+      }
     } else {                                                        // vuela y dispara apuntando a Chispa
       j.y = SUELO - 150 + Math.sin(tt * 1.3) * 45;
       if (j.cd <= 0) {
-        const dx = j.x - px, dy = py + PH / 2 - (j.y + j.h / 2);
-        balE.push({ x: j.x, y: j.y + j.h / 2, vx: -260, vy: dy / (dx / 260) });
-        j.cd = (1.3 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.75 : 1);
+        const dx = Math.max(80, j.x - px), dy = py + PH / 2 - (j.y + j.h / 2), y = j.y + j.h / 2;
+        const vy = Math.max(-180, Math.min(180, dy / (dx / 260)));
+        j.n++;
+        if (nivel === 4) {
+          balE.push({ x: j.x, y, vx: j.n % 2 ? -235 : -260, vy });
+          if (j.fase === 2 && j.n % 2 === 0) balE.push({ x: j.x + 55, y, vx: -260, vy: vy - 45 });
+        } else {
+          const onda = nivel === 6 ? 105 : 50, frecuencia = nivel === 6 ? 2.5 : 4;
+          const color = nivel === 6 ? "#d29aff" : "#ff527e";
+          balE.push({ x: j.x, y, vx: -260, vy, onda, frecuencia, faseOnda: 0, color });
+          if (j.fase === 2 && j.n % 2 === 0) balE.push({ x: j.x + 70, y, vx: -260, vy, onda, frecuencia, faseOnda: Math.PI, color });
+        }
+        j.cd = (1.3 - nivel * 0.05) * (0.7 + Math.random() * 0.6) * (j.fase === 2 ? 0.9 : 1);
+        j.avisoSonado = false;
       }
     }
   }
 
   function matar(o) {
-    o.dead = 1; kills++; S.kills++;
-    if (o.t !== "caja" && o.t !== "mina") {
+    o.dead = 1;
+    if (["bicho", "dron", "torreta"].includes(o.t)) {
+      kills++; S.kills++;
       combo++;
       if (combo % 5 === 0) { S.orbes += 3; toast("⚡ Combo x" + combo + ": +3 orbes"); }
+      if (S.kills >= 50) logro("tirador");
     }
-    if (S.kills === 50) logro("tirador");
     chispas(o.x + o.w / 2, o.y + o.h / 2, "#ffb74d"); son("boom");
   }
   function danar(o, dm) { if (o.hp > 50 || o.dead) return; o.hp -= dm; if (o.hp <= 0) matar(o); }
   function danarJefe(dm) {
     jefe.hp -= dm;
     if (!jefe.mini && jefe.fase === 1 && jefe.hp > 0 && jefe.hp <= jefe.hpMax / 2) {
-      jefe.fase = 2; toast("⚠️ " + jefe.nom + " entra en fase 2");
+      jefe.fase = 2; jefe.tDesprender = 1; chispas(jefe.x + jefe.w / 2, jefe.y + jefe.h / 2, "#ff8b67"); toast("⚠️ " + jefe.nom + " entra en fase 2");
     }
     if (jefe.hp <= 0) {                         // al caer el enemigo final aparece la bandera
       chispas(jefe.x + jefe.w / 2, jefe.y + jefe.h / 2, "#ffd54f"); chispas(jefe.x + jefe.w / 2, jefe.y + jefe.h / 2, "#ff5252");
-      const mini = jefe.mini; jefe = null; balE = []; son("boom"); congelar = 0.2; sac = 0.5;
+      const mini = jefe.mini; derrotaJefe = { ...jefe, restante: 0.8 }; jefe = null; balE = []; son("boom"); congelar = 0.2; sac = 0.5; expresion = "celebra"; tiempoExpresion = 2.5;
       if (mini) {                               // mini jefe: premio de orbes, arma y objeto mágico
         S.orbes += 5; monTom += 5; armas.push({ x: W + 20, y: SUELO - 22 }); poderes.push({ x: W + 90, y: SUELO - 80, t: Math.random() * 4 | 0 });
-        toast("¡Vigía derrotado! +5 orbes y botín 🎁");
+        toast("¡Vigía de " + cfg.n + " derrotado! +5 orbes y botín 🎁");
       } else {
         let guardado = true;
         if (!supervivencia && !S.jefesVencidos.includes(nivel)) {
@@ -473,7 +593,7 @@ function getWeaponUsage() {
           guardado = guardar();
         }
         bandera = { x: W + 60 };
-        toast(guardado ? "¡Jefe derrotado! Poder desbloqueado: " + PODERES_JEFE[nivel - 1] + " 🚩" : "Jefe derrotado, pero no se pudo guardar el poder");
+        toast(guardado ? DLG_DERROTA[nivel - 1] + " Poder desbloqueado: " + PODERES_JEFE[nivel - 1] + " 🚩" : "Jefe derrotado, pero no se pudo guardar el poder");
       }
     }
   }
@@ -491,6 +611,7 @@ function getWeaponUsage() {
     const g = (cfg.gr || 1800) * (poderTiempo > 0 && poderJefe === 6 ? 0.65 : 1);
     if (congelar > 0) { congelar -= dt; return; }                 // pausa breve al derrotar al jefe
     ef.i -= dt; ef.l -= dt; ef.s -= dt;
+    tiempoExpresion = Math.max(0, tiempoExpresion - dt);
     poderTiempo = Math.max(0, poderTiempo - dt);
     if (S.mus) { mt += dt; if (mt >= Math.max(0.14, (0.26 - nivel * 0.012) * (jefe ? 0.7 : evento ? 0.8 : corre ? 0.9 : 1))) { mt = 0; nota(); } }
     holdT = sost ? holdT + dt : 0; corre = holdT > 0.3;          // mantener presionado el salto = correr
@@ -520,7 +641,10 @@ function getWeaponUsage() {
     vy += g * dt; py += vy * dt;
     const cayendo = vy > 0;
     const pl = vy >= 0 && plats.find(q => px + PW - 4 > q.x - V * dt && px + 4 < q.x - V * dt + q.w && antes <= q.y + 3 && py + PH >= q.y);
-    if (pl) { py = pl.y - PH; vy = 0; enS = true; saltos = 0; if (pl.alta) logro("alta"); }          // aterriza sobre una plataforma
+    if (pl) {
+      py = pl.y - PH; vy = 0; enS = true; saltos = 0;
+      if (pl.alta) { if (Number.isInteger(pl.indiceAlta)) plataformasVisitadas.add(pl.indiceAlta); logro("alta"); }
+    }          // aterriza sobre una plataforma
     else if (!hueco && py >= SUELO - PH && vy >= 0) { py = SUELO - PH; vy = 0; enS = true; saltos = 0; } else enS = false;
     if (py > SUELO + 90) {                      // cayó por un hueco: pierde vida y vuelve al suelo
       obs = obs.filter(o => !(o.t === "hueco" && px + PW > o.x && px < o.x + o.w));
@@ -528,7 +652,10 @@ function getWeaponUsage() {
       if (modo !== "jugando") return;
     }
     const disparoActivo = disp || disparoPendiente;
-    if (disparoActivo && cd <= 0 && bal.length < 16) { disparar(); disparoPendiente = false; }
+    if (disparoActivo && cd <= 0 && bal.length < 16) {
+      disparar(); disparoPendiente = false;
+      origenDisparo.forEach(origen => { if (origen.estado === "disparando") origen.disparado = true; });
+    }
     if (tutorial >= 0) {
       if (tutorial === 3 && agacha && enS) tutorial = 4;
       else if (tutorial === 4 && disparoActivo) { tutorial = -1; modo = "menu"; limpiarControles(); vista("tutorialfin"); }
@@ -544,13 +671,15 @@ function getWeaponUsage() {
       toast({ apagon: "⚠️ Apagón temporal", tormenta: "⚡ Tormenta eléctrica: velocidad variable", persecucion: "🚨 ¡Persecución! Aumenta la velocidad" }[tipo]);
     }
 
-    if (!reparacion && dist >= meta * 0.13) {
+    if (!reparacion && dist >= meta * 0.13 &&
+        obs.every(o => o.dead || o.x + o.w <= W + 180 - separacionSegura())) {
       const puente = nivel % 2 === 1;
       const obstaculo = puente
         ? { t: "hueco", x: W + 180, y: SUELO, w: 110, h: 0, hp: 99, vx: 0, lava: !!cfg.lava }
         : { t: "pico", x: W + 180, y: SUELO - 24, w: 28, h: 24, hp: 99, vx: 0 };
       obs.push(obstaculo);
       reparacion = { x: W + 80, obstaculo, puente, hecha: false };
+      prox = Math.max(prox, dist + 140 + separacionSegura());
     }
     if (!secretoCreado && dist >= meta * 0.7) {
       secretoCreado = true;
@@ -575,8 +704,10 @@ function getWeaponUsage() {
             aparecer(distanciaPareja, segundo);
           }
         }
-        const separacion = Math.max(vel * 1.1, vel * cfg.g * (0.7 + Math.random() * 0.6) * dificultadTramo.separacion);
-        prox = dist + Math.max(separacion, distanciaPareja ? distanciaPareja + vel * 1.25 : 0);
+        const separacion = vel * cfg.g * (0.7 + Math.random() * 0.6) * dificultadTramo.separacion;
+        prox = dist + (supervivencia
+          ? Math.max(vel * 1.1, separacion, distanciaPareja ? distanciaPareja + vel * 1.25 : 0)
+          : Math.max(separacion, distanciaPareja + separacionSegura()));
       } else {
         prox = dist + vel * cfg.g * 1.4;
       }
@@ -589,8 +720,8 @@ function getWeaponUsage() {
       armas.push({ x: W + 40, y: SUELO - 22 });
       proxArma = dist + vel * (10 + Math.random() * 6);
     }
-    if (!jefe && !bandera && !miniHecho && dist >= meta * 0.5) { miniHecho = true; jefe = nuevoJefe(true); toast("🗣️ ¡Alto ahí, Chispa! Dispara al ojo del " + jefe.nom); }
-    if (!jefe && !bandera && dist >= meta) { jefe = nuevoJefe(); toast("🗣️ " + jefe.nom + ": “" + DLG[nivel - 1] + "”"); }
+    if (!jefe && !bandera && !miniHecho && dist >= meta * 0.5) { miniHecho = true; jefe = nuevoJefe(true); expresion = "sorpresa"; tiempoExpresion = 1.5; toast("🗣️ " + jefe.nom + ": “" + DLG_VIGIA[nivel - 1] + "”"); }
+    if (!jefe && !bandera && dist >= meta) { jefe = nuevoJefe(); expresion = "sorpresa"; tiempoExpresion = 1.5; toast("🗣️ " + jefe.nom + ": “" + DLG[nivel - 1] + "”"); }
 
     bal.forEach(b => {
       if (b.hom) {                              // teledirigido: se acerca al enemigo más cercano
@@ -617,9 +748,9 @@ function getWeaponUsage() {
     }
     if (cartel) { cartel.x -= V * dt; if (cartel.x < -80) cartel = null; }
     if (!forkHecho && !jefe && !bandera && dist >= meta * 0.25) {     // bifurcación: ruta alta con premios / ruta baja más segura
-      forkHecho = true; forkHasta = dist + 1550; cartel = { x: W + 20 };
+      forkHecho = true; cartel = { x: W + 20 };
       let x = W + 140;
-      const diseno = RUTAS_ALTAS[nivel - 1];
+      const diseno = disenoRuta(nivel, Math.floor(Math.random() * 3));
       const ruta = diseno.alturas.map((pasoAlta, indiceAlta) => {
         const w = diseno.anchos[indiceAlta] + Math.floor(Math.random() * 9) - 4, y = SUELO - alturaRuta(SUELO, pasoAlta);
         const plataforma = { x, y, w, alta: 1, pasoAlta, indiceAlta };
@@ -629,10 +760,10 @@ function getWeaponUsage() {
         x += w + (diseno.huecos[indiceAlta] || 0) + Math.floor(Math.random() * 9) - 4;
         return plataforma;
       });
+      forkHasta = dist + Math.max(1550, x + 70);
       const ultima = ruta[ruta.length - 1];
       poderes.push({ x: ultima.x + ultima.w / 2, y: ultima.y - 30, t: Math.random() * 4 | 0, pasoAlta: ultima.pasoAlta });
-      [1, 2, 3].forEach((indice, i) => {
-        const p = ruta[indice];
+      ruta.slice(1, -1).forEach((p, i) => {
         obs.push({ t: "dron", x: p.x + 10, y: p.y - 35, w: 34, h: 20, hp: 1, vx: 0, cd: 0, ph: 1 + i, amp: 20, fr: 2, pasoAlta: p.pasoAlta });
       });
       toast("🔀 Ruta alta: más orbes y drones · Ruta baja: menos riesgo");
@@ -642,7 +773,11 @@ function getWeaponUsage() {
       plats.push({ x: W + 40, y, w }); mon.push({ x: W + 40 + w / 2, y: y - 22 }); monSp++;
       proxPl = dist + vel * (2.2 + Math.random() * 1.8);
     }
-    balE.forEach(b => { b.xAnterior = b.x; b.yAnterior = b.y; b.x += (b.vx - V) * dt; b.y += (b.vy || 0) * dt; }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
+    balE.forEach(b => {
+      b.xAnterior = b.x; b.yAnterior = b.y;
+      b.x += (b.vx - V) * dt;
+      b.y += ((b.vy || 0) + (b.onda ? b.onda * Math.cos(tt * b.frecuencia + b.faseOnda) : 0)) * dt;
+    }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
     obs.forEach(o => {
       o.xAnterior = o.x; o.yAnterior = o.y;
       o.x -= (V + o.vx) * dt;
@@ -668,12 +803,19 @@ function getWeaponUsage() {
         if (d < 220 && d > 1) { m.x += dx / d * 300 * dt; m.y += dy / d * 300 * dt; }
       }
     }); mon = mon.filter(m => m.x > -20);
-    if (jefe) moverJefe(dt);
+    if (jefe) {
+      if (jefe.tDesprender > 0) jefe.tDesprender = Math.max(0, jefe.tDesprender - dt);
+      moverJefe(dt);
+    }
     if (poderTiempo > 0 && poderJefe === 7) balE = balE.filter(b => Math.hypot(b.x - px, b.y - (py + PH / 2)) > 60);
     if (poderTiempo > 0 && poderJefe === 8) obs.forEach(o => {
       if (!o.dead && ["bicho", "dron", "torreta"].includes(o.t) && Math.hypot(o.x - px, o.y - py) < 55) matar(o);
     });
     if (bandera) bandera.x -= V * dt;
+    if (derrotaJefe) {
+      derrotaJefe.x -= V * dt; derrotaJefe.restante -= dt;
+      if (derrotaJefe.restante <= 0) derrotaJefe = null;
+    }
     part.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.v -= dt; }); part = part.filter(p => p.v > 0);
 
     for (const b of bal) {                      // disparos contra enemigos
@@ -750,7 +892,11 @@ function getWeaponUsage() {
       if (rc(...P, a.x - 14, a.y - 14, 28, 28)) {
         arma = ARMAS[nivel - 1]; mun = Math.round(arma.mun * (1 + 0.25 * S.mej[1])); son("moneda"); chispas(a.x, a.y, "#fff176");
         toast(arma.ic + " " + arma.n + ": " + mun + " disparos");
-        if (!S.armas.includes(nivel)) { S.armas.push(nivel); guardar(); if (S.armas.length === 10) logro("arsenal"); }
+        if (!S.armas.includes(nivel)) {
+          S.armas.push(nivel);
+          if (S.armas.length === 10 && !S.log.includes("arsenal")) logro("arsenal");
+          else if (!guardar()) toast("Arma recogida, pero no se pudo guardar el progreso");
+        }
         return false;
       }
       return true;
@@ -870,8 +1016,10 @@ function getWeaponUsage() {
       ctx.globalAlpha = 1;
       if ((i + nivel) % 3 === 0) {
         const anuncio = Math.floor((i + 15 + nivel) / 3) % 3, brillo = luces[anuncio];
+        const cerca = x < px + 90 && x + w > px - 50;
         ctx.fillStyle = "#0b1021"; ctx.fillRect(x + 5, base - h + 40, w - 10, 18);
-        if (Math.sin(tt * 3 + i * 7) > -0.75) {
+        if (cerca || Math.sin(tt * 3 + i * 7) > -0.75) {
+          if (cerca) { ctx.fillStyle = "rgba(102,238,245,.18)"; ctx.fillRect(x, base - h + 35, w, 28); }
           ctx.strokeStyle = brillo; ctx.lineWidth = 1; ctx.strokeRect(x + 5, base - h + 40, w - 10, 18);
           ctx.fillStyle = brillo; ctx.font = "bold 8px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(["LUMEN", "N·07", "SOLAR"][anuncio], x + w / 2, base - h + 49);
@@ -881,11 +1029,59 @@ function getWeaponUsage() {
     ctx.strokeStyle = "rgba(89,242,255,.25)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, SUELO - 40); ctx.lineTo(W, SUELO - 70); ctx.stroke();
     const tren = W + 160 - (tt * 75 % (W + 320));
+    const trenCerca = tren < px + 120 && tren + 90 > px - 60;
     ctx.fillStyle = "#263c58"; ctx.fillRect(tren, SUELO - 89, 90, 12);
-    ctx.fillStyle = "#63eaf4"; for (let i = 0; i < 6; i++) ctx.fillRect(tren + 5 + i * 14, SUELO - 86, 8, 4);
+    ctx.fillStyle = trenCerca ? "#e6ffff" : "#63eaf4"; for (let i = 0; i < 6; i++) ctx.fillRect(tren + 5 + i * 14, SUELO - 86, 8, 4);
+    if (trenCerca) { ctx.fillStyle = "rgba(117,244,255,.3)"; ctx.fillRect(tren - 6, SUELO - 92, 102, 3); }
     ctx.fillStyle = "rgba(6,23,39,.8)"; ctx.fillRect(210, SUELO - 66, 220, 16);
     ctx.fillStyle = "#73e7ed"; ctx.font = "bold 8px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(HISTORIA_AMBIENTE[nivel - 1], 320, SUELO - 58);
+  }
+
+  function paisajeRegion() {
+    const colores = ["#65efff", "#ff8bcc", "#80eaff", "#7bf6ff", "#ffcc70",
+      "#cba0ff", "#7cffe1", "#ff9b67", "#ff6d86", "#ffe185"];
+    ctx.save(); ctx.globalAlpha = 0.32; ctx.strokeStyle = colores[nivel - 1]; ctx.fillStyle = colores[nivel - 1]; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const x = ((i * 320 + 150 - dist * 0.18) % 960 + 960) % 960 - 120, y = SUELO - 74;
+      ctx.beginPath();
+      if (nivel === 1) {
+        ctx.moveTo(x, y); ctx.lineTo(x, y - 42); ctx.lineTo(x + 15, y - 42); ctx.lineTo(x + 15, y - 35);
+        ctx.stroke(); ctx.fillRect(x + 10, y - 35, 10, 4);
+      } else if (nivel === 2) {
+        ctx.moveTo(x - 25, y); ctx.lineTo(x - 25, y - 28); ctx.lineTo(x + 25, y - 28); ctx.lineTo(x + 25, y);
+        ctx.moveTo(x - 32, y - 28); ctx.lineTo(x - 22, y - 40); ctx.lineTo(x + 22, y - 40); ctx.lineTo(x + 32, y - 28); ctx.closePath(); ctx.stroke();
+        for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 10 - 2, y - 39, 4, 10);
+      } else if (nivel === 3) {
+        ctx.moveTo(x - 50, y); ctx.lineTo(x + 50, y); ctx.moveTo(x - 35, y); ctx.lineTo(x - 35, y - 48);
+        ctx.moveTo(x + 35, y); ctx.lineTo(x + 35, y - 48); ctx.moveTo(x - 50, y - 14); ctx.lineTo(x - 35, y - 48); ctx.lineTo(x, y - 14); ctx.lineTo(x + 35, y - 48); ctx.lineTo(x + 50, y - 14); ctx.stroke();
+      } else if (nivel === 4) {
+        ctx.moveTo(x - 32, y - 22); ctx.lineTo(x + 32, y - 22); ctx.moveTo(x, y - 38); ctx.lineTo(x, y - 6); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 22, 12, 0, Math.PI * 2); ctx.stroke();
+      } else if (nivel === 5) {
+        ctx.strokeRect(x - 30, y - 38, 25, 38); ctx.strokeRect(x, y - 24, 28, 24);
+        ctx.moveTo(x - 27, y - 35); ctx.lineTo(x - 8, y - 3); ctx.moveTo(x + 3, y - 21); ctx.lineTo(x + 25, y - 3); ctx.stroke();
+      } else if (nivel === 6) {
+        ctx.beginPath(); ctx.arc(x, y - 30, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, y - 30, 30, 7, -0.3, 0, Math.PI * 2); ctx.stroke();
+      } else if (nivel === 7) {
+        ctx.moveTo(x - 18, y); ctx.lineTo(x - 10, y - 48); ctx.lineTo(x + 10, y - 48); ctx.lineTo(x + 18, y);
+        ctx.moveTo(x - 15, y - 15); ctx.lineTo(x + 15, y - 15); ctx.moveTo(x, y - 48); ctx.lineTo(x, y - 62); ctx.stroke();
+        ctx.fillRect(x - 3, y - 64, 6, 4);
+      } else if (nivel === 8) {
+        ctx.moveTo(x - 30, y); ctx.lineTo(x - 30, y - 34); ctx.lineTo(x + 15, y - 34); ctx.lineTo(x + 15, y - 48);
+        ctx.moveTo(x - 22, y); ctx.lineTo(x - 22, y - 26); ctx.lineTo(x + 23, y - 26); ctx.lineTo(x + 23, y - 48); ctx.stroke();
+        if (Math.abs(x - px) < 110) { ctx.fillRect(x - 18 + (tt * 24 % 30), y - 32, 6, 4); }
+      } else if (nivel === 9) {
+        ctx.moveTo(x, y - 48); ctx.lineTo(x + 26, y - 4); ctx.lineTo(x - 26, y - 4); ctx.closePath(); ctx.stroke();
+        ctx.fillRect(x - 2, y - 33, 4, 16); ctx.fillRect(x - 2, y - 12, 4, 4);
+      } else {
+        ctx.moveTo(x - 25, y); ctx.lineTo(x - 25, y - 42); ctx.lineTo(x + 25, y - 42); ctx.lineTo(x + 25, y);
+        ctx.moveTo(x - 32, y - 12); ctx.lineTo(x + 32, y - 12); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 26, 10, 0, Math.PI * 2); ctx.stroke(); ctx.fillRect(x - 3, y - 29, 6, 6);
+      }
+    }
+    ctx.restore();
   }
 
   const ASPECTOS_JEFE = [
@@ -904,15 +1100,28 @@ function getWeaponUsage() {
   function dibujarJefe(j) {
     const arte = ASPECTOS_JEFE[nivel - 1], aviso = j.cd < 0.7 && j.estado !== "carga";
     ctx.save(); ctx.translate(j.x, j.y); ctx.scale(j.w / 100, j.h / 100);
+    if (j.entrada > 0) {
+      const opacidad = ctx.globalAlpha;
+      ctx.strokeStyle = arte.luz; ctx.globalAlpha = opacidad * Math.min(0.65, j.entrada / 2);
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(50, 50, 60 + (2.4 - j.entrada) * 8, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = opacidad;
+    }
     const aura = ctx.createRadialGradient(50, 50, 15, 50, 50, 72);
     aura.addColorStop(0, j.fase === 2 ? "rgba(255,35,90,.32)" : "rgba(255,70,120,.18)");
     aura.addColorStop(1, "rgba(255,30,90,0)");
     ctx.fillStyle = aura; ctx.fillRect(-22, -22, 144, 144);
     const metal = ctx.createLinearGradient(0, 0, 100, 100);
     metal.addColorStop(0, j.col); metal.addColorStop(0.55, "#283143"); metal.addColorStop(1, "#080d19");
-    ctx.fillStyle = metal; ctx.strokeStyle = aviso ? "#ffd066" : j.fase === 2 ? "#ff5a78" : "#91a4b8"; ctx.lineWidth = 3;
+    ctx.fillStyle = metal; ctx.strokeStyle = aviso ? "#ffd066" : j.fase === 2 ? "#ff5a78" : "#91a4b8"; ctx.lineWidth = aviso ? 5 : 3;
     ctx.beginPath(); arte.puntos.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(224,248,255,.3)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(25, 84); ctx.lineTo(32, 90); ctx.lineTo(68, 90); ctx.lineTo(75, 84); ctx.stroke();
+    ctx.fillStyle = j.fase === 2 ? "#ff7b99" : arte.luz;
+    [30, 70].forEach(x => { ctx.fillRect(x - 3, 79, 6, 3); });
+    if (aviso) {
+      ctx.fillStyle = Math.sin(tt * 20) > 0 ? "#fff3ad" : "#ff965a";
+      ctx.fillRect(22, 38, 6, 8); ctx.fillRect(72, 38, 6, 8);
+    }
 
     ctx.strokeStyle = "rgba(190,219,230,.65)"; ctx.lineWidth = 2; ctx.beginPath();
     if (nivel === 1) { ctx.moveTo(28,30); ctx.lineTo(72,30); ctx.moveTo(35,60); ctx.lineTo(65,60); ctx.moveTo(39,66); ctx.lineTo(61,66); }
@@ -926,6 +1135,18 @@ function getWeaponUsage() {
     else if (nivel === 9) { ctx.moveTo(12,50); ctx.lineTo(28,34); ctx.lineTo(50,29); ctx.lineTo(72,34); ctx.lineTo(88,50); ctx.lineTo(72,66); ctx.lineTo(50,71); ctx.lineTo(28,66); ctx.closePath(); }
     else { ctx.moveTo(20,35); ctx.lineTo(36,40); ctx.moveTo(80,35); ctx.lineTo(64,40); ctx.moveTo(30,66); ctx.lineTo(38,74); ctx.lineTo(46,66); ctx.lineTo(54,74); ctx.lineTo(62,66); ctx.lineTo(70,74); }
     ctx.stroke();
+
+    if (j.fase === 2) {
+      ctx.strokeStyle = "#0a1020"; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(28, 17); ctx.lineTo(37, 31); ctx.lineTo(32, 39); ctx.lineTo(42, 48);
+      ctx.moveTo(75, 58); ctx.lineTo(64, 69); ctx.lineTo(69, 76); ctx.lineTo(58, 88); ctx.stroke();
+      if (j.tDesprender > 0) {
+        const avance = 1 - j.tDesprender;
+        ctx.fillStyle = "#ffb178"; ctx.beginPath();
+        ctx.moveTo(20 - avance * 22, 12 - avance * 8); ctx.lineTo(28 - avance * 22, 8 - avance * 8); ctx.lineTo(26 - avance * 22, 18 - avance * 8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(78 + avance * 20, 72 + avance * 18); ctx.lineTo(86 + avance * 20, 78 + avance * 18); ctx.lineTo(77 + avance * 20, 82 + avance * 18); ctx.closePath(); ctx.fill();
+      }
+    }
 
     const [ex, ey] = arte.ojo, radio = nivel === 9 ? 16 : 10;
     ctx.fillStyle = "#090b16"; ctx.beginPath(); ctx.ellipse(ex, ey, radio + 5, radio + 2, 0, 0, 7); ctx.fill();
@@ -964,7 +1185,7 @@ function getWeaponUsage() {
     ctx.beginPath(); ctx.moveTo(420, 0); ctx.lineTo(460, 0); ctx.lineTo(300, SUELO); ctx.lineTo(225, SUELO); ctx.fill();
     ctx.fillStyle = "rgba(255,102,210,.035)";
     ctx.beginPath(); ctx.moveTo(560, 0); ctx.lineTo(585, 0); ctx.lineTo(500, SUELO); ctx.lineTo(450, SUELO); ctx.fill();
-    ciudadNeon();
+    ciudadNeon(); paisajeRegion();
     const vineta = ctx.createRadialGradient(W / 2, H * 0.42, W * 0.15, W / 2, H * 0.42, W * 0.65);
     vineta.addColorStop(0, "rgba(3,5,20,0)"); vineta.addColorStop(1, "rgba(3,5,20,.25)");
     ctx.fillStyle = vineta; ctx.fillRect(0, 0, W, H);
@@ -1004,11 +1225,16 @@ function getWeaponUsage() {
         ctx.strokeStyle = o.hop ? "#ffcf63" : "#ff648d"; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = "#ff648d"; ctx.fillRect(7, 12, 5, 4); ctx.fillRect(17, 12, 5, 4);
         ctx.fillStyle = "#8a9db3"; ctx.fillRect(7, 6, 4, 2); ctx.fillRect(17, 6, 4, 2);
+        ctx.fillStyle = "#ffb5cb"; ctx.fillRect(8, 12, 2, 1); ctx.fillRect(18, 12, 2, 1);
+        ctx.fillStyle = "#19263a"; const paso = Math.sin(tt * 12 + o.ph) > 0 ? 2 : 0;
+        ctx.fillRect(3, 20, 6, 2 + paso); ctx.fillRect(19, 20, 6, 4 - paso);
       } else if (o.t === "dron") {
         ctx.fillStyle = "#34455a"; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = "#5cf2ff"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#ff4f91"; ctx.fillRect(13, 10, 8, 4);
         ctx.fillStyle = "#d9ffff"; ctx.fillRect(15, 10, 3, 2);
         const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "#b9faff"; ctx.fillRect(17 - 12 * a, 0, 24 * a + 4, 2);
+        ctx.fillStyle = "rgba(92,242,255,.35)"; ctx.fillRect(4, 8, 26, 2);
+        ctx.fillStyle = "#ffabc9"; ctx.fillRect(5, 15, 3, 2); ctx.fillRect(26, 15, 3, 2);
       } else if (o.t === "caja") {
         ctx.fillStyle = "#293142"; ctx.fillRect(0, 0, 30, 44); ctx.strokeStyle = "#ffbd50"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 28, 42);
         ctx.beginPath(); ctx.moveTo(3, 5); ctx.lineTo(27, 39); ctx.moveTo(27, 5); ctx.lineTo(3, 39); ctx.stroke();
@@ -1017,6 +1243,8 @@ function getWeaponUsage() {
         ctx.fillStyle = "#35445b"; ctx.fillRect(0, 14, 28, 16); ctx.fillRect(-10, 8, 16, 6);
         ctx.strokeStyle = "#ff5c9d"; ctx.lineWidth = 2; ctx.strokeRect(1, 15, 26, 14);
         ctx.fillStyle = "#ff5c9d"; ctx.fillRect(10, 18, 8, 4);
+        ctx.fillStyle = o.cd < 0.35 ? "#fff3a0" : "#b5dce7"; ctx.fillRect(12, 18, 3, 2);
+        ctx.fillStyle = "#1a293b"; ctx.fillRect(4, 25, 20, 2);
       } else if (o.t === "barrera") {
         ctx.fillStyle = "#222f42"; ctx.fillRect(0, 0, o.w, o.h);
         ctx.strokeStyle = "#4af0f3"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, o.w - 2, o.h - 2);
@@ -1050,7 +1278,12 @@ function getWeaponUsage() {
       }
       ctx.restore();
     });
-    plats.forEach(q => { ctx.fillStyle = "#27334b"; ctx.fillRect(q.x, q.y, q.w, 8); ctx.fillStyle = q.alta ? "#ff65d4" : "#58efff"; ctx.fillRect(q.x, q.y, q.w, 3); });
+    plats.forEach(q => {
+      ctx.fillStyle = "#080d19"; ctx.fillRect(q.x - 2, q.y - 2, q.w + 4, 13);
+      ctx.fillStyle = q.alta ? "#9b4810" : "#09616e"; ctx.fillRect(q.x, q.y, q.w, 9);
+      ctx.fillStyle = q.alta ? "#ffe36f" : "#83f7ff"; ctx.fillRect(q.x, q.y, q.w, 4);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(q.x, q.y, q.w, 1);
+    });
     if (cartel) {                               // cartel de la bifurcación
       const fx = cartel.x;
       ctx.fillStyle = "#6d4c41"; ctx.fillRect(fx + 18, SUELO - 60, 5, 60); ctx.fillStyle = "#a1887f";
@@ -1081,15 +1314,18 @@ function getWeaponUsage() {
       ctx.globalAlpha = 1; ctx.fillRect(b.x - w / 2, b.y - h / 2, w, h);
       if (w <= 46) { ctx.fillStyle = "#fff"; ctx.fillRect(b.x - w / 2 + 2, b.y - 1, Math.max(1, w - 4), 2); }
     });
-    ctx.fillStyle = "#ff5252"; balE.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); });
-    if (S.estela > 0 && S.des >= [0, 3, 5, 8][S.estela]) {
-      ctx.fillStyle = ["", "#55efff", "#ff76ce", "#ffdc70"][S.estela];
+    balE.forEach(b => { ctx.fillStyle = b.color || "#ff5252"; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); });
+    if (S.estela > 0 && S.des >= REQUISITOS_PERSONALIZACION[S.estela]) {
+      ctx.fillStyle = ["", "#55efff", "#ff76ce", "#ffdc70", "#c5a1ff", "#83ffb4"][S.estela];
       for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.6 - i * 0.15; ctx.fillRect(px - i * 8, py + 20 + Math.sin(tt * 8 + i) * 3, 5, 3); }
       ctx.globalAlpha = 1;
     }
     if (!(inv > 0 && Math.floor(tt * 14) % 2)) {   // Chispa
       ctx.save(); if (agacha && enS) { ctx.translate(0, py + PH); ctx.scale(1, 0.62); ctx.translate(0, -(py + PH)); }
-      const l = enS ? Math.sin(dist / 9) * 3 : 0;
+      const movimiento = izquierda || derecha;
+      const rebote = enS ? (movimiento ? Math.abs(Math.sin(dist / 9)) : 0.4 * Math.sin(tt * 2)) : (vy < 0 ? -1 : 1);
+      ctx.translate(0, -rebote);
+      const l = enS && movimiento ? Math.sin(dist / 9) * 3 : !enS ? (vy < 0 ? -2 : 2) : 0;
       ctx.fillStyle = "#202d40"; ctx.fillRect(px + 4, py + 26, 7, PH - 26 + l); ctx.fillRect(px + 15, py + 26, 7, PH - 26 - l);
       ctx.fillStyle = "#ff69c9"; ctx.fillRect(px + 4, py + 30 + l, 7, 2); ctx.fillRect(px + 15, py + 30 - l, 7, 2);
       ctx.fillStyle = "#29374b"; ctx.fillRect(px - 2, py + 16, 5, 10);
@@ -1105,19 +1341,27 @@ function getWeaponUsage() {
       ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillRect(px + 4, py + 2, 15, 2);
       ctx.fillStyle = "rgba(8,28,48,.28)"; ctx.fillRect(px + 3, py + 13, 19, 2);
       ctx.fillStyle = "#16283e"; ctx.fillRect(px + 8, py + 5, 16, 8);
-      ctx.fillStyle = "#a8fbff"; ctx.fillRect(px + 12, py + 7, 9, 4);
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(px + 13, py + 7, 3, 2);
+      const gesto = tiempoExpresion > 0 ? expresion : "";
+      const mirada = !movimiento && enS && !gesto ? Math.round(Math.sin(tt * 1.2) * 2) : 0;
+      ctx.fillStyle = gesto === "dolor" ? "#ff9eb2" : "#a8fbff";
+      if (gesto === "sorpresa") { ctx.fillRect(px + 15, py + 6, 5, 6); }
+      else if (gesto === "celebra") { ctx.fillRect(px + 11, py + 6, 3, 3); ctx.fillRect(px + 18, py + 6, 3, 3); ctx.fillRect(px + 13, py + 10, 6, 2); }
+      else { ctx.fillRect(px + 12 + mirada, py + 7, 9, gesto === "dolor" ? 2 : 4); }
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(px + 13 + mirada, py + 7, 3, 2);
       ctx.fillStyle = "#26374b"; ctx.fillRect(px + PW - 2, py + 18, 14, 6);
       ctx.fillStyle = "#6b8298"; ctx.fillRect(px + PW, py + 18, 9, 2);
       ctx.fillStyle = "#ff72d3"; ctx.fillRect(px + PW + 7, py + 19, 3, 4);
       ctx.strokeStyle = "#81d4fa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 13, py + 2); ctx.lineTo(px + 13, py - 5); ctx.stroke();
-      ctx.fillStyle = "#ffef89"; ctx.beginPath(); ctx.arc(px + 13, py - 6, 3, 0, 7); ctx.fill(); ctx.restore();
-      if (S.accesorio > 0 && S.des >= [0, 3, 5, 8][S.accesorio]) {
-        ctx.fillStyle = ["", "#ffe36f", "#ff68dc", "#ffe36f"][S.accesorio];
+      ctx.fillStyle = "#ffef89"; ctx.beginPath(); ctx.arc(px + 13, py - 6, 3, 0, 7); ctx.fill();
+      if (S.accesorio > 0 && S.des >= REQUISITOS_PERSONALIZACION[S.accesorio]) {
+        ctx.fillStyle = ["", "#ffe36f", "#ff68dc", "#ffe36f", "#8efff5", "#c5a1ff"][S.accesorio];
         if (S.accesorio === 1) ctx.fillRect(px + 9, py - 12, 8, 4);
         else if (S.accesorio === 2) ctx.fillRect(px + 8, py + 5, 16, 3);
-        else { ctx.fillRect(px + 4, py - 4, 17, 4); ctx.fillRect(px + 4, py - 8, 4, 4); ctx.fillRect(px + 17, py - 8, 4, 4); }
+        else if (S.accesorio === 3) { ctx.fillRect(px + 4, py - 4, 17, 4); ctx.fillRect(px + 4, py - 8, 4, 4); ctx.fillRect(px + 17, py - 8, 4, 4); }
+        else if (S.accesorio === 4) { ctx.fillRect(px + 12, py - 14, 4, 5); ctx.fillRect(px + 9, py - 10, 6, 3); ctx.fillRect(px + 9, py - 7, 3, 4); }
+        else { ctx.beginPath(); ctx.arc(px + 13, py - 10, 5, 0, 7); ctx.fill(); ctx.fillStyle = SKINS[S.skin].h; ctx.fillRect(px + 14, py - 15, 5, 6); }
       }
+      ctx.restore();
     }
     if (ef.e) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px + 13, py + 17, 26, 0, 7); ctx.stroke(); }
     if (ef.s > 0) { ctx.strokeStyle = `hsl(${(tt * 400) % 360},90%,60%)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px + 13, py + 17, 28, 0, 7); ctx.stroke(); }
@@ -1142,6 +1386,10 @@ function getWeaponUsage() {
       const punto = puntoDebil(j);
       ctx.strokeStyle = "#fff270"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(punto.cx, punto.cy, 15, 0, 7); ctx.stroke();
     }
+    if (derrotaJefe) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, derrotaJefe.restante / 0.8);
+      ctx.translate(0, -(0.8 - derrotaJefe.restante) * 20); dibujarJefe(derrotaJefe); ctx.restore();
+    }
     if (reparacion && !reparacion.hecha) {
       ctx.fillStyle = "#80deea"; ctx.fillRect(reparacion.x - 8, SUELO - 30, 16, 30);
       ctx.fillStyle = "#102a43"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1156,18 +1404,6 @@ function getWeaponUsage() {
       ctx.beginPath(); ctx.arc(px - 15, py + 4 + Math.sin(tt * 5) * 4, 9, 0, 7); ctx.fill();
       ctx.fillStyle = "#263238"; ctx.fillRect(px - 18, py + 2 + Math.sin(tt * 5) * 4, 6, 3);
     }
-    if (jefe && jefe.cd < 0.7 && jefe.estado !== "carga") {
-      ctx.strokeStyle = "#ffeb3b"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath();
-      if (jefe.pat === "tirador") {
-        const y = jefe.n % 2 ? SUELO - 85 : SUELO - 12;
-        ctx.moveTo(0, y); ctx.lineTo(jefe.x, y);
-      } else if (jefe.pat === "carga") {
-        ctx.moveTo(0, SUELO - 20); ctx.lineTo(jefe.x, SUELO - 20);
-      } else {
-        ctx.moveTo(jefe.x, jefe.y + jefe.h / 2); ctx.lineTo(px + PW / 2, py + PH / 2);
-      }
-      ctx.stroke(); ctx.setLineDash([]);
-    }
     for (const o of obs) {
       if (o.dead || o.x < px || o.x > W) continue;
       ctx.fillStyle = "#ffeb3b"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
@@ -1181,7 +1417,14 @@ function getWeaponUsage() {
     }
     ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.font = "bold 18px system-ui, sans-serif";   // HUD
     ctx.fillStyle = "#ff5252"; ctx.fillText("♥".repeat(Math.max(0, vidas)), hudX, 8, Math.max(1, 190 - hudX));
-    ctx.fillStyle = "#ffd54f"; ctx.fillText("● " + monTom, hudX, 30);
+    const contadorOrbes = "● " + monTom;
+    ctx.fillStyle = "#ffd54f"; ctx.fillText(contadorOrbes, hudX, 30);
+    if (!supervivencia && tutorial < 0 && nivel % 2 === 0) {
+      const xMision = hudX + ctx.measureText(contadorOrbes).width + 8;
+      ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#fff";
+      ctx.fillText("MISIÓN " + Math.min(orbesRecogidos, 12) + "/12", xMision, 34, Math.max(1, 190 - xMision));
+      ctx.font = "bold 18px system-ui, sans-serif";
+    }
     if (arma) { ctx.fillStyle = "#fff"; ctx.fillText(arma.ic + " " + mun, hudX, 52); }
     ctx.fillStyle = "#fff"; ctx.fillText((ef.e ? "🛡️ " : "") + (ef.i > 0 ? "🧲 " : "") + (ef.l > 0 ? "⏳ " : "") + (ef.s > 0 ? "⭐" : ""), hudX, 74);
     if (combo > 1) { ctx.fillStyle = "#fff59d"; ctx.fillText("⚡ x" + combo, hudX, 96); }
@@ -1257,6 +1500,9 @@ function getWeaponUsage() {
     `<article class="ms-tarjeta ${clase}"><span class="ms-icono" aria-hidden="true">${icono}</span><div class="ms-texto"><strong>${titulo}</strong><span>${detalle}</span></div>${estado ? `<span class="ms-estado">${estado}</span>` : ""}</article>`;
   const opcion = (accion, icono, titulo, detalle, estado = "", seleccionada = false, seleccionable = false) =>
     `<button data-a="${accion}" class="ms-opcion${seleccionada ? " seleccionada" : ""}"${seleccionable ? ` aria-pressed="${seleccionada}"` : ""}><span class="ms-icono" aria-hidden="true">${icono}</span><span class="ms-texto"><strong>${titulo}</strong><span>${detalle}</span></span>${estado ? `<span class="ms-estado">${estado}</span>` : ""}</button>`;
+  const opcionesColores = () => SKINS.map((k, i) => opcion("k" + i, `<span class="ms-color" style="background:${k.b}"></span>`, k.n,
+    S.skin === i ? "En uso" : S.skins.includes(i) ? "Disponible" : "Desbloquear",
+    S.skin === i ? "ACTIVO" : S.skins.includes(i) ? "" : k.c + " ●", S.skin === i, true)).join("");
   const volver = () => B("volver", "← Volver", "ms-volver");
 
   function vista(v, d) {
@@ -1314,16 +1560,17 @@ function getWeaponUsage() {
         `<div class="ms-resumen"><span>ORBES DE LUZ</span><strong>● ${S.orbes}</strong></div>` + grupo("Mejoras") +
         `<div class="ms-lista">` + MEJ.map((m, i) => opcion("m" + i, ["♥", "▣", "⚡"][i], m.n, `Nivel ${S.mej[i]} / ${m.max}`, S.mej[i] >= m.max ? "MÁXIMO" : m.c * (S.mej[i] + 1) + " ●")).join("") + "</div>" +
         grupo("Aspectos de Chispa") + `<div class="ms-lista ms-dos-columnas">` +
-        SKINS.map((k, i) => opcion("k" + i, `<span class="ms-color" style="background:${k.b}"></span>`, k.n, S.skin === i ? "En uso" : S.skins.includes(i) ? "Disponible" : "Desbloquear", S.skin === i ? "ACTIVO" : S.skins.includes(i) ? "" : k.c + " ●", S.skin === i, true)).join("") + "</div>" + volver();
+        opcionesColores() + "</div>" + volver();
     } else if (v === "escena") {
       const n = NIV[esc - 1], anterior = esc === 1 ? 10 : esc - 1;
       h = cabecera("DESTINO " + String(esc).padStart(2, "0"), n.n, n.e) + ilusRegion(esc) +
         `<div class="ms-lista">` + tarjeta("◆", "Reto", n.r + " El orden y el ritmo de los obstáculos cambian en cada intento, con tramos de descanso.") +
         tarjeta("◎", "Enemigos", "Dispara al ojo marcado de los jefes; los saltos no los dañan. Cae sobre bichos, drones y torretas para derrotarlos.") +
-        tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. Cada región tiene una ruta alta distinta, con plataformas que cambian entre intentos y más orbes a cambio de más peligro.") +
+        tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. Cada región tiene varias rutas altas, cortas o largas, con plataformas y premios que cambian entre intentos; la ruta baja es más segura.") +
         tarjeta("⚡", "Poder", S.jefesVencidos.includes(anterior) ? "Poder inicial durante 20 segundos: " + PODERES_JEFE[anterior - 1] + " (" + EFECTOS_JEFE[anterior - 1] + ")." : "Derrota al jefe anterior para desbloquear su poder temporal en esta región.") +
         tarjeta("🔧", "Estaciones y secretos", "Acércate a las estaciones para reparar puentes o desactivar trampas. Busca la pieza de historia en una plataforma.") +
         tarjeta("🎯", "Misión opcional", misionTexto(esc), S.misiones.includes(esc) ? "✅ Completada" : "15 ●") +
+        tarjeta("✦", "Desafío adicional", desafioRegion(esc).texto, S.desafios.includes(esc) ? "✅ Completado" : "10 ●") +
         "</div>" + B("adelante", "¡Adelante!", "pri") + volver();
     } else if (v === "opc") {
       h = cabecera("SISTEMA", "Opciones", "Ajusta tu experiencia de juego.") + grupo("Partida") +
@@ -1342,13 +1589,14 @@ function getWeaponUsage() {
         `<div class="ms-lista">` + COMPANEROS.map((c, i) => opcion("c" + i, ["◇", "🧲", "🛡️"][i], c.n, c.desc,
           S.secretos.length < c.requiere ? "🔒 " + c.requiere + " piezas" : S.companero === i ? "ACTIVO" : "DISPONIBLE", S.companero === i, true)).join("") + "</div>" + volver();
     } else if (v === "personalizar") {
-      const requisito = [0, 3, 5, 8];
-      const estado = (i, elegido) => S.des < requisito[i] ? "🔒 Región " + requisito[i] : elegido === i ? "ACTIVO" : "DISPONIBLE";
-      h = cabecera("TALLER DE CHISPA", "Personalizar a Chispa", "Desbloquea accesorios y estelas al llegar a nuevas regiones. Los colores siguen disponibles en la tienda.") +
+      const estado = (i, elegido) => S.des < REQUISITOS_PERSONALIZACION[i] ? "🔒 Región " + REQUISITOS_PERSONALIZACION[i] : elegido === i ? "ACTIVO" : "DISPONIBLE";
+      h = cabecera("TALLER DE CHISPA", "Personalizar a Chispa", "Compra colores con orbes y desbloquea accesorios y estelas al llegar a nuevas regiones.") +
+        `<div class="ms-resumen"><span>ORBES DE LUZ</span><strong>● ${S.orbes}</strong></div>` +
+        grupo("Colores") + `<div class="ms-lista ms-dos-columnas">` + opcionesColores() + "</div>" +
         grupo("Accesorios") + `<div class="ms-lista ms-dos-columnas">` +
-        ACCESORIOS.map((nombre, i) => opcion("ac" + i, ["◇", "★", "◉", "♛"][i], nombre, "Accesorio", estado(i, S.accesorio), S.accesorio === i, true)).join("") +
+        ACCESORIOS.map((nombre, i) => opcion("ac" + i, ["◇", "★", "◉", "♛", "⚡", "☾"][i], nombre, "Accesorio", estado(i, S.accesorio), S.accesorio === i, true)).join("") +
         "</div>" + grupo("Estelas") + `<div class="ms-lista ms-dos-columnas">` +
-        ESTELAS.map((nombre, i) => opcion("es" + i, ["◇", "✦", "✦", "✦"][i], nombre, "Estela", estado(i, S.estela), S.estela === i, true)).join("") + "</div>" + volver();
+        ESTELAS.map((nombre, i) => opcion("es" + i, ["◇", "✦", "✦", "✦", "✦", "✦"][i], nombre, "Estela", estado(i, S.estela), S.estela === i, true)).join("") + "</div>" + volver();
     } else if (v === "habilidades") {
       h = cabecera("ARCHIVO DE ENERGÍA", "Poderes de jefes", "Cada victoria deja una chispa de poder.") +
         `<p class="ms-nota">Derrota al jefe final de cada región para activar su poder automáticamente durante los primeros 20 segundos de la siguiente. El poder del último jefe se usa al repetir la región 1.</p>` +
@@ -1356,16 +1604,17 @@ function getWeaponUsage() {
           EFECTOS_JEFE[i] + " · región " + (i === 9 ? 1 : i + 2), S.jefesVencidos.includes(i + 1) ? "ACTIVO" : "BLOQUEADO", S.jefesVencidos.includes(i + 1) ? "completada" : "bloqueada")).join("") + "</div>" + volver();
     } else if (v === "supervivencia") {
       h = cabecera("MODO ESPECIAL", "Supervivencia", "¿Cuánto tiempo puede resistir Chispa?") +
-        `<div class="ms-resumen"><span>RÉCORD PERSONAL</span><strong>Récord: ${Math.floor(S.recordSupervivencia)} segundos</strong></div><p class="ms-nota">Resiste el mayor tiempo posible: el escenario avanza automáticamente, la velocidad aumenta y aparecen obstáculos de distintas regiones. El tiempo se detiene al pausar o si el juego se interrumpe. No cambia las regiones ni las estrellas de campaña; los orbes y logros sí cuentan.</p>` + B("iniciarSupervivencia", "▶ Comenzar", "pri") + volver();
+        `<div class="ms-resumen"><span>RÉCORD PERSONAL</span><strong>Récord: ${Math.floor(S.recordSupervivencia)} segundos</strong></div><p class="ms-nota">Resiste el mayor tiempo posible: el escenario avanza automáticamente, la velocidad aumenta y aparecen obstáculos de distintas regiones. El tiempo se detiene al pausar o si el juego se interrumpe. Al perder o salir se guardan el récord y los orbes. No cambia las regiones ni las estrellas de campaña; los orbes y logros sí cuentan.</p>` + B("iniciarSupervivencia", "▶ Comenzar", "pri") + volver();
     } else if (v === "supervivenciafin") {
       h = `<h2>Fin de supervivencia</h2><p>Tiempo: ${d.tiempo} segundos · Récord: ${Math.floor(S.recordSupervivencia)} segundos.</p>` + B("iniciarSupervivencia", "↻ Reintentar", "pri") + B("menu", "Menú");
     } else if (v === "secretos") {
-      h = cabecera("ARCHIVO DE LUMEN", "Secretos y misiones", "Cada región guarda una historia y un desafío.") +
+      h = cabecera("ARCHIVO DE LUMEN", "Secretos y misiones", "Cada región guarda una historia, una misión y un desafío adicional.") +
         `<div class="ms-resumen"><span>PIEZAS ${S.secretos.length} / 10</span><strong>MISIONES ${S.misiones.length} / 10</strong></div>` +
-        `<p class="ms-nota">Cada misión concede 15 orbes una sola vez. Cada 5 enemigos seguidos sin recibir daño consigues 3 orbes extra.</p><div class="ms-lista">` +
+        `<p class="ms-nota">Desafíos adicionales: ${S.desafios.length} / 10. Cada misión concede 15 orbes y cada desafío 10, una sola vez al completar la región. Cada 5 enemigos seguidos sin recibir daño consigues 3 orbes extra.</p><div class="ms-lista">` +
         NIV.map((n, i) => tarjeta(String(i + 1).padStart(2, "0"), n.n,
           (S.secretos.includes(i + 1) ? HISTORIA_SECRETA[i] : "🔒 Pieza de historia sin encontrar.") + "<br>" +
-          (S.misiones.includes(i + 1) ? "✅ " : "🎯 ") + misionTexto(i + 1))).join("") + "</div>" + volver();
+          (S.misiones.includes(i + 1) ? "✅ " : "🎯 ") + misionTexto(i + 1) + "<br>" +
+          (S.desafios.includes(i + 1) ? "✅ " : "✦ ") + desafioRegion(i + 1).texto)).join("") + "</div>" + volver();
     } else if (v === "tutorialfin") {
       h = "<h2>¡Práctica completada!</h2><p>Usa ◀ ▶ o A / D para moverte. Combina movimiento, saltos, agacharte y disparar. Puedes repetir la práctica desde el menú.</p>" + B("menu", "Volver al menú", "pri");
     } else if (v === "log") {
@@ -1376,11 +1625,12 @@ function getWeaponUsage() {
       h = cabecera("LA HISTORIA", "Chispa y el Núcleo Solar", "Una guardiana. Una ciudad. Una última luz.") + ILU.intro +
         `<div class="ms-historia">` + parr(INTRO) + "</div>" + B("comenzar", "Comenzar la aventura", "pri");
     } else if (v === "res") {
-      h = d.gana ? `<h2>¡Región superada!</h2><p class='est'>${"★".repeat(d.e)}${"☆".repeat(3 - d.e)}</p>` + (nivel < 10 ? B("sig", "Siguiente región", "pri") : "") + B("reiniciar", "Repetir") + B("menu", "Menú")
+      h = d.gana ? `<h2>¡Región superada!</h2><p class='est'>${"★".repeat(d.e)}${"☆".repeat(3 - d.e)}</p>` + (d.desafioLogrado ? "<p>✦ Desafío completado: +10 orbes.</p>" : "") + (nivel < 10 ? B("sig", "Siguiente región", "pri") : "") + B("reiniciar", "Repetir") + B("menu", "Menú")
         : "<h2>Chispa se apagó…</h2><p>No te rindas: cada intento te enseña el camino.</p>" + B("reiniciar", "Reintentar", "pri") + B("menu", "Menú");
     } else if (v === "final") {
-      h = ILU.final + "<h2>La luz volvió</h2>" + parr(FINAL) + `<p class='est'>${estr(10)}</p>` + B("menu", "Volver al menú", "pri");
+      h = ILU.final + "<h2>La luz volvió</h2>" + parr(FINAL) + `<p class='est'>${estr(10)}</p>` + (d.desafioLogrado ? "<p>✦ Desafío completado: +10 orbes.</p>" : "") + B("menu", "Volver al menú", "pri");
     }
+    if (errorCarga && v === "principal") h = `<p class="ms-nota ms-error" role="alert">No se pudo leer el progreso. Para proteger el guardado existente, esta sesión no se guardará. Recarga el juego para volver a intentarlo.</p>` + h;
     cont.innerHTML = h;
     if (cambioVista) { cont.scrollTop = 0; menu.scrollTop = 0; }
   }
@@ -1393,14 +1643,21 @@ function getWeaponUsage() {
     else if (a === "hist") vista("historia");
     else if (a === "reg" || a === "opc" || a === "log" || a === "companeros" || a === "secretos" || a === "personalizar" || a === "habilidades" || a === "supervivencia") vista(a);
     else if (a === "volver") vista("principal");
-    else if (a === "menu") { modo = "menu"; tutorial = -1; limpiarControles(); vista("principal"); }
-    else if (a === "practica") { const previo = S.niv; empezar(1); S.niv = previo; poderTiempo = 0; tutorial = 0; }
+    else if (a === "menu") {
+      if (supervivencia && modo === "pausa" && !guardarSupervivencia()) toast("No se pudo guardar el récord ni los orbes de supervivencia");
+      modo = "menu"; tutorial = -1; limpiarControles(); vista("principal");
+    }
+    else if (a === "practica") { const previo = S.niv; empezar(1, false, true); S.niv = previo; tutorial = 0; }
     else if (/^n\d+$/.test(a)) { const n = +a.slice(1); if (n <= S.des) escena(n); }
     else if (a === "adelante") empezar(esc);
     else if (a === "reiniciar") empezar(nivel, supervivencia);
     else if (a === "iniciarSupervivencia") empezar(1, true);
     else if (a === "sig") escena(nivel + 1);
-    else if (a === "dif") { S.dif = (S.dif + 1) % 3; guardar(); vista("opc"); }
+    else if (a === "dif") {
+      const anterior = S.dif; S.dif = (S.dif + 1) % 3;
+      if (!guardar()) { S.dif = anterior; toast("No se pudo guardar la dificultad"); }
+      vista("opc");
+    }
     else if (a === "ctltam" || a === "ctlpos") {
       if (a === "ctltam") S.ctlTam = (S.ctlTam + 1) % 3; else S.ctlPos = (S.ctlPos + 1) % 3;
       aplicarControles(); if (!guardar()) toast("No se pudieron guardar los controles"); vista("opc");
@@ -1410,21 +1667,27 @@ function getWeaponUsage() {
       if (S.secretos.length < COMPANEROS[i].requiere) toast("Necesitas " + COMPANEROS[i].requiere + " piezas de historia");
       else { S.companero = i; if (!guardar()) toast("No se pudo guardar el compañero"); vista("companeros"); }
     }
-    else if (/^(ac|es)[0-3]$/.test(a)) {
-      const i = +a[2], requerido = [0, 3, 5, 8][i];
+    else if (/^(ac|es)[0-5]$/.test(a)) {
+      const i = +a[2], requerido = REQUISITOS_PERSONALIZACION[i];
       if (S.des < requerido) toast("Desbloquea la región " + requerido);
       else {
+        const anterior = a.startsWith("ac") ? S.accesorio : S.estela;
         if (a.startsWith("ac")) S.accesorio = i; else S.estela = i;
-        if (!guardar()) toast("No se pudo guardar la personalización");
+        if (!guardar()) {
+          if (a.startsWith("ac")) S.accesorio = anterior; else S.estela = anterior;
+          toast("No se pudo guardar la personalización");
+        }
         vista("personalizar");
       }
     }
-    else if (a === "mus") { S.mus = !S.mus; guardar(); vista("opc"); }
+    else if (a === "mus" || a === "son" || a === "vib") {
+      S[a] = !S[a];
+      if (!guardar()) { S[a] = !S[a]; toast("No se pudo guardar la opción"); }
+      vista("opc");
+    }
     else if (a === "tienda") vista("tienda");
     else if (/^m\d$/.test(a)) comprar(+a[1], 0);
-    else if (/^k\d$/.test(a)) comprar(+a[1], 1);
-    else if (a === "son") { S.son = !S.son; guardar(); vista("opc"); }
-    else if (a === "vib") { S.vib = !S.vib; guardar(); vista("opc"); }
+    else if (/^k[0-5]$/.test(a)) comprar(+a[1], 1, vistaActual === "personalizar" ? "personalizar" : "tienda");
     else if (a === "guardar") toast(guardar() ? "💾 Progreso guardado" : "No se pudo guardar en este navegador");
   }
   cont.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) { b.blur(); acc(b.dataset.a); } });
@@ -1437,6 +1700,7 @@ function getWeaponUsage() {
   }
   function limpiarControles() {
     Object.values(entradas).forEach(e => e.clear());
+    origenDisparo.forEach(origen => clearTimeout(origen.temporizador));
     origenDisparo.clear();
     actualizarControles(); sp = 0; holdT = 0; corre = false; disparoPendiente = false;
   }
@@ -1447,17 +1711,32 @@ function getWeaponUsage() {
   function boton(el, accion) {
     el.addEventListener("pointerdown", e => {
       if (modo !== "jugando" || vertical) return;
-      e.preventDefault(); entradas[accion].add("p" + e.pointerId);
-      if (accion === "salto") sp = 0.12;
+      e.preventDefault();
+      const id = "p" + e.pointerId;
       if (accion === "disparo") {
-        disparoPendiente = true;
+        const origen = { y: e.clientY, estado: "pendiente", disparado: false, temporizador: null };
+        origen.temporizador = setTimeout(() => {
+          if (origenDisparo.get(e.pointerId) !== origen || origen.estado !== "pendiente") return;
+          origen.estado = "disparando"; entradas.disparo.add(id); actualizarControles();
+        }, 250);
+        origenDisparo.set(e.pointerId, origen);
         if (e.isTrusted && el.setPointerCapture) el.setPointerCapture(e.pointerId);
-      }
+      } else entradas[accion].add(id);
+      if (accion === "salto") sp = 0.12;
       actualizarControles();
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, e => {
-      entradas[accion].delete("p" + e.pointerId);
-      if (accion === "disparo") entradas.agachar.delete("p" + e.pointerId);
+      const id = "p" + e.pointerId;
+      if (accion === "disparo") {
+        const origen = origenDisparo.get(e.pointerId);
+        if (origen) {
+          clearTimeout(origen.temporizador);
+          if (ev === "pointerup" && origen.estado !== "agachando" && !origen.disparado) disparoPendiente = true;
+          origenDisparo.delete(e.pointerId);
+        }
+        entradas.agachar.delete(id);
+      }
+      entradas[accion].delete(id);
       actualizarControles();
     }));
   }
@@ -1467,13 +1746,14 @@ function getWeaponUsage() {
   boton($("bDisp"), "disparo");
   $("bMenu").addEventListener("click", alternar);
   const origenDisparo = new Map();
-  $("bDisp").addEventListener("pointerdown", e => { if (modo === "jugando" && !vertical) origenDisparo.set(e.pointerId, e.clientY); });
   $("bDisp").addEventListener("pointermove", e => {
-    if (origenDisparo.has(e.pointerId) && e.clientY - origenDisparo.get(e.pointerId) > 26) {
+    const origen = origenDisparo.get(e.pointerId);
+    if (origen && e.clientY - origen.y > 26) {
+      clearTimeout(origen.temporizador); origen.estado = "agachando";
+      entradas.disparo.delete("p" + e.pointerId);
       entradas.agachar.add("p" + e.pointerId); actualizarControles();
     }
   });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("bDisp").addEventListener(ev, e => origenDisparo.delete(e.pointerId)));
   const teclas = { arrowleft: "izquierda", a: "izquierda", arrowright: "derecha", d: "derecha",
     arrowup: "salto", z: "salto", " ": "salto", x: "disparo", arrowdown: "agachar", s: "agachar" };
   addEventListener("keydown", e => {
@@ -1547,7 +1827,7 @@ function getWeaponUsage() {
     mon.forEach(desplazar); plats.forEach(desplazar);
     armas.forEach(desplazar); poderes.forEach(desplazar);
     if (secreto) secreto.y += d;
-    bal.forEach(b => { b.y += d; }); balE.forEach(b => { b.y += d; }); if (jefe) jefe.y += d;
+    bal.forEach(b => { b.y += d; }); balE.forEach(b => { b.y += d; }); if (jefe) jefe.y += d; if (derrotaJefe) derrotaJefe.y += d;
     H = nueva; SUELO = nuevoSuelo;
   }
   addEventListener("resize", ajustar);

@@ -6,18 +6,22 @@ const vm = require("node:vm");
 
 const codigo = fs.readFileSync(path.join(__dirname, "../js/juego.js"), "utf8");
 
-function juego(guardado, estadoDocumento = "loading") {
+function juego(guardado, estadoDocumento = "loading", opciones = {}) {
   const datos = new Map(guardado ? [["chispa", JSON.stringify(guardado)]] : []);
+  if (opciones.guardadoCrudo !== undefined) datos.set("chispa", opciones.guardadoCrudo);
+  let falloLectura = !!opciones.falloLectura;
   const estilo = { setProperty() {} };
   const elementos = new Map();
   const eventos = new Map(), eventosDocumento = new Map(), temporizadores = [];
-  const trazos = [], radios = [], escalas = [], transformaciones = [], textos = [], posicionesTexto = [];
+  const trazos = [], radios = [], escalas = [], transformaciones = [], textos = [], posicionesTexto = [], rectangulos = [];
   let reloj = 0;
   const gradiente = { addColorStop() {} };
   const lienzo = new Proxy({
     createLinearGradient: () => gradiente, createRadialGradient: (...args) => { radios.push(args[5]); return gradiente; },
     moveTo: (x, y) => trazos.push(["M", x, y]), lineTo: (x, y) => trazos.push(["L", x, y]),
     scale: (x, y) => escalas.push([x, y]), setTransform: (...valores) => transformaciones.push(valores),
+    measureText: texto => ({ width: texto.length * 10 }),
+    fillRect(x, y, w, h) { if (opciones.registrarRectangulos) rectangulos.push({ x, y, w, h, color: this.fillStyle }); },
     fillText: (texto, x, y, maxWidth) => { textos.push(texto); posicionesTexto.push({ texto, x, y, maxWidth }); }
   }, { get: (objeto, clave) => clave in objeto ? objeto[clave] : () => {} });
   function elemento(id) {
@@ -33,7 +37,10 @@ function juego(guardado, estadoDocumento = "loading") {
   const contexto = vm.createContext({
     document: { readyState: estadoDocumento, getElementById: elemento, documentElement: { style: estilo }, addEventListener(tipo, fn) { eventosDocumento.set(tipo, fn); } },
     localStorage: {
-      getItem: clave => datos.get(clave) ?? null,
+      getItem: clave => {
+        if (falloLectura) { falloLectura = false; throw new Error("lectura fallida"); }
+        return datos.get(clave) ?? null;
+      },
       setItem: (clave, valor) => datos.set(clave, valor)
     },
     navigator: {}, window: {}, innerWidth: 640, innerHeight: 320, getComputedStyle: () => ({ paddingBottom: estilo.paddingBottom || "8px" }),
@@ -44,6 +51,7 @@ function juego(guardado, estadoDocumento = "loading") {
   return {
     ejecutar: expresion => vm.runInContext(expresion, contexto),
     guardado: () => JSON.parse(datos.get("chispa")),
+    guardadoCrudo: () => datos.get("chispa"),
     elemento,
     evento: (tipo, dato) => eventos.get(tipo)(dato),
     eventoDocumento: tipo => eventosDocumento.get(tipo)(),
@@ -54,6 +62,7 @@ function juego(guardado, estadoDocumento = "loading") {
     transformaciones,
     textos,
     posicionesTexto,
+    rectangulos,
     ajustarReloj: tiempo => { reloj = tiempo; },
     limpiarRadios: () => { radios.length = 0; },
     limpiarTrazos: () => { trazos.length = 0; }
@@ -241,6 +250,121 @@ test("la tienda revierte compras y selecciones si falla el guardado", () => {
   assert.equal(j.guardado().orbes, 100);
 });
 
+test("las opciones se revierten y notifican si no se pueden guardar", () => {
+  const j = juego({ dif: 1, son: true, mus: true, vib: true });
+  j.ejecutar('const guardarOriginal = localStorage.setItem; localStorage.setItem = () => { throw new Error("almacenamiento lleno"); }; acc("opc")');
+  for (const [accion, propiedad, valor] of [["dif", "dif", 1], ["son", "son", true], ["mus", "mus", true], ["vib", "vib", true]]) {
+    j.ejecutar(`acc("${accion}")`);
+    assert.equal(j.ejecutar(`S.${propiedad}`), valor);
+    assert.equal(j.guardado()[propiedad], valor);
+    assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  }
+  j.ejecutar('localStorage.setItem = guardarOriginal; acc("dif"); acc("son"); acc("mus"); acc("vib")');
+  const recargado = juego(j.guardado());
+  assert.equal(recargado.ejecutar("S.dif"), 2);
+  assert.equal(recargado.ejecutar("S.son || S.mus || S.vib"), false);
+});
+
+test("una lectura fallida o un guardado inválido nunca sobrescriben el progreso", () => {
+  const anterior = { des: 8, niv: 7, orbes: 100, intro: 1 };
+  const j = juego(anterior, "complete", { falloLectura: true });
+  j.terminarEspera(1400);
+  assert.match(j.elemento("cont").innerHTML, /No se pudo leer el progreso/);
+  j.ejecutar('acc("jugar"); acc("guardar"); empezar(1); fin(false)');
+  assert.deepEqual(j.guardado(), anterior);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  const recargado = juego(j.guardado());
+  assert.equal(recargado.ejecutar("S.des"), 8);
+  assert.equal(recargado.ejecutar("S.orbes"), 100);
+
+  for (const guardadoCrudo of ["", "{incompleto", "null", "[]"]) {
+    const invalido = juego(undefined, "complete", { guardadoCrudo });
+    invalido.terminarEspera(1400);
+    invalido.ejecutar('acc("jugar"); acc("guardar")');
+    assert.equal(invalido.guardadoCrudo(), guardadoCrudo);
+    assert.match(invalido.elemento("toast").textContent, /No se pudo guardar/);
+  }
+});
+
+test("los campos inválidos del guardado no bloquean el juego ni sobrescriben el original", () => {
+  for (const campo of [
+    { armas: {} }, { weaponUsage: null }, { weaponUsage: { basic: "dos" } },
+    { mej: null }, { mej: [0] }, { dif: 99 }, { log: null },
+    { skins: null }, { skin: 99 }, { est: { 1: 4 } }, { niv: 11 },
+    { orbes: "100" }, { jumps: -1 }, { son: null }
+  ]) {
+    const guardado = { des: 5, orbes: 100, ...campo };
+    const j = juego(guardado, "complete");
+    j.terminarEspera(1400);
+    assert.match(j.elemento("cont").innerHTML, /No se pudo leer el progreso/);
+    j.ejecutar("empezar(1); disparar(); dib(); fin(false)");
+    assert.deepEqual(j.guardado(), guardado);
+    assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  }
+});
+
+test("se avisa de las armas y logros no guardados y se conserva la partida en curso", () => {
+  const j = juego({ son: false, mus: false, vib: false, jumps: 149, armas: [], log: [] });
+  j.ejecutar(`empezar(1); const guardarOriginal = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error("almacenamiento lleno"); };
+    armas = [{x: px + 10, y: py + 15}]; act(0)`);
+  assert.equal(j.ejecutar("arma.n"), "Doble");
+  assert.equal(j.ejecutar("S.armas.includes(1)"), true);
+  assert.deepEqual(j.guardado().armas, []);
+  assert.match(j.elemento("toast").textContent, /Arma recogida, pero no se pudo guardar/);
+  j.ejecutar("sp = 0.12; act(0.016)");
+  assert.equal(j.ejecutar('S.log.includes("saltarin")'), true);
+  assert.deepEqual(j.guardado().log, []);
+  assert.match(j.elemento("toast").textContent, /Logro: Saltarina · No se pudo guardar/);
+  j.ejecutar("localStorage.setItem = guardarOriginal; guardar()");
+  const recargado = juego(j.guardado());
+  assert.equal(recargado.ejecutar('S.armas.includes(1) && S.log.includes("saltarin")'), true);
+});
+
+test("la última arma conserva el logro Arsenal incluso si falla su guardado", () => {
+  const j = juego({ son: false, armas: [1, 2, 3, 4, 5, 6, 7, 8, 9], log: [] });
+  j.ejecutar(`empezar(10); const guardarOriginal = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error("almacenamiento lleno"); };
+    armas = [{x: px + 10, y: py + 15}]; act(0)`);
+  assert.equal(j.ejecutar('S.armas.includes(10) && S.log.includes("arsenal")'), true);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  j.ejecutar("localStorage.setItem = guardarOriginal; guardar()");
+  const recargado = juego(j.guardado());
+  assert.equal(recargado.ejecutar('S.armas.includes(10) && S.log.includes("arsenal")'), true);
+});
+
+test("el taller vende colores y desbloquea accesorios y estelas sin perder selecciones", () => {
+  const j = juego({ des: 4, orbes: 100, skins: [0, 1], skin: 1, accesorio: 1, estela: 2 });
+  j.ejecutar('acc("personalizar"); acc("ac4"); acc("es5")');
+  assert.equal(j.ejecutar("S.accesorio"), 1);
+  assert.equal(j.ejecutar("S.estela"), 2);
+  assert.match(j.elemento("toast").textContent, /región 9/);
+  assert.match(j.elemento("cont").innerHTML, /data-a="k4"/);
+  j.ejecutar('acc("k4")');
+  assert.equal(j.ejecutar("S.orbes"), 60);
+  assert.equal(j.ejecutar("S.skin"), 4);
+  assert.match(j.elemento("cont").innerHTML, /TALLER DE CHISPA/);
+  j.ejecutar('S.des = 5; acc("ac4"); acc("es4"); S.des = 9; acc("ac5"); acc("es5")');
+  const recargado = juego(j.guardado());
+  assert.equal(recargado.ejecutar("S.skin"), 4);
+  assert.equal(recargado.ejecutar("S.accesorio"), 5);
+  assert.equal(recargado.ejecutar("S.estela"), 5);
+  recargado.ejecutar('acc("tienda"); acc("k4")');
+  assert.equal(recargado.ejecutar("S.orbes"), 60);
+  assert.match(recargado.elemento("cont").innerHTML, /data-a="k4"[^>]*aria-pressed="true"/);
+});
+
+test("el taller revierte cambios si el navegador no puede guardarlos", () => {
+  const j = juego({ des: 9, orbes: 100, accesorio: 1, estela: 2 });
+  j.ejecutar('acc("personalizar"); localStorage.setItem = () => { throw new Error("almacenamiento lleno"); }; acc("ac5")');
+  assert.equal(j.ejecutar("S.accesorio"), 1);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  j.ejecutar('acc("es5"); acc("k5")');
+  assert.equal(j.ejecutar("S.estela"), 2);
+  assert.equal(j.ejecutar("S.skin"), 0);
+  assert.equal(j.ejecutar("S.orbes"), 100);
+});
+
 test("las vidas se reinician según dificultad y mejoras; el jefe cambia de fase", () => {
   const j = juego();
   j.ejecutar("S.dif = 0; S.mej[0] = 2; empezar(1); vidas = 1; empezar(1)");
@@ -249,6 +373,50 @@ test("las vidas se reinician según dificultad y mejoras; el jefe cambia de fase
   assert.equal(j.ejecutar("jefe.fase"), 2);
   j.ejecutar("jefe = nuevoJefe(true); danarJefe(jefe.hpMax / 2)");
   assert.equal(j.ejecutar("jefe.fase"), 1);
+});
+
+test("las expresiones y la rotura del jefe son temporales y no alteran su punto débil", () => {
+  const j = juego({ son: false });
+  j.ejecutar("empezar(1); prox = Infinity; dist = meta * 0.5; act(0)");
+  assert.equal(j.ejecutar("expresion"), "sorpresa");
+  assert.ok(j.ejecutar("tiempoExpresion") > 0);
+  j.ejecutar("jefe = nuevoJefe(false); const puntoAntes = JSON.stringify(puntoDebil(jefe)); danarJefe(jefe.hpMax / 2)");
+  assert.equal(j.ejecutar("jefe.fase"), 2);
+  assert.equal(j.ejecutar("jefe.tDesprender"), 1);
+  assert.equal(j.ejecutar("JSON.stringify(puntoDebil(jefe))"), j.ejecutar("puntoAntes"));
+  const antes = j.ejecutar("JSON.stringify({px, py, vidas, dist, jefe, obs, bal})");
+  j.ejecutar("dib()");
+  assert.equal(j.ejecutar("JSON.stringify({px, py, vidas, dist, jefe, obs, bal})"), antes);
+  j.ejecutar("act(0.1)");
+  assert.ok(j.ejecutar("jefe.tDesprender") < 1);
+  j.ejecutar("danarJefe(999)");
+  assert.equal(j.ejecutar("expresion"), "celebra");
+  j.ejecutar("congelar = 0; act(3)");
+  assert.equal(j.ejecutar("tiempoExpresion"), 0);
+  j.ejecutar("empezar(1); golpe()");
+  assert.equal(j.ejecutar("expresion"), "dolor");
+  j.ejecutar("empezar(1)");
+  assert.equal(j.ejecutar("tiempoExpresion"), 0);
+});
+
+test("letreros, tren y fábrica reaccionan a la cercanía sin modificar la partida", () => {
+  const j = juego({ son: false });
+  j.ejecutar(`let rects = []; const fillOriginal = ctx.fillRect;
+    ctx.fillRect = (x, y, w, h) => { rects.push({ x, y, w, h, color: ctx.fillStyle }); };
+    empezar(2); dist = 0; tt = 8; px = 200;`);
+  const antes = j.ejecutar("JSON.stringify({px, py, vidas, dist, obs, bal})");
+  j.ejecutar("ciudadNeon()");
+  assert.equal(j.ejecutar('rects.some(r => r.x === 196 && r.color === "rgba(102,238,245,.18)")'), true);
+  assert.equal(j.ejecutar('rects.some(r => r.color === "rgba(117,244,255,.3)")'), true);
+  assert.equal(j.ejecutar("JSON.stringify({px, py, vidas, dist, obs, bal})"), antes);
+  j.ejecutar("rects = []; px = 500; ciudadNeon()");
+  assert.equal(j.ejecutar('rects.some(r => r.x === 196 && r.color === "rgba(102,238,245,.18)")'), false);
+  assert.equal(j.ejecutar('rects.some(r => r.color === "rgba(117,244,255,.3)")'), false);
+  j.ejecutar("empezar(8); dist = 0; tt = 0; px = 30; rects = []; paisajeRegion()");
+  assert.equal(j.ejecutar("rects.some(r => r.x === 12 && r.w === 6 && r.h === 4)"), true);
+  j.ejecutar("px = 190; rects = []; paisajeRegion()");
+  assert.equal(j.ejecutar("rects.length"), 0);
+  j.ejecutar("ctx.fillRect = fillOriginal");
 });
 
 test("cada jefe dibuja una silueta distinta y aparece en su escena", () => {
@@ -265,6 +433,135 @@ test("cada jefe dibuja una silueta distinta y aparece en su escena", () => {
   assert.equal(siluetas.size, 10);
 });
 
+test("los jefes no dibujan líneas de ataque y conservan la señal del punto débil", () => {
+  const j = juego({ son: false });
+  j.ejecutar(`let trazosAmarillos = 0, circulos = [];
+    ctx.stroke = () => { if (ctx.strokeStyle === "#ffeb3b") trazosAmarillos++; };
+    ctx.arc = (x, y, radio) => { circulos.push({x, y, radio}); };`);
+  for (const nivel of [1, 2, 4]) {
+    for (const mini of [true, false]) {
+      j.ejecutar(`empezar(${nivel}); jefe = nuevoJefe(${mini}); jefe.x = 400; jefe.cd = 0.3; circulos = []; dib()`);
+      assert.equal(j.ejecutar("trazosAmarillos"), 0);
+      assert.equal(j.ejecutar("circulos.some(c => c.x === puntoDebil(jefe).cx && c.y === puntoDebil(jefe).cy && c.radio === 15)"), true);
+    }
+  }
+});
+
+test("los drones invocados aparecen y avanzan durante el combate contra el jefe", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  for (const nivel of [1, 3, 7, 10]) for (const mini of [true, false]) {
+    j.ejecutar(`empezar(${nivel}); px = 160; derecha = true; prox = Infinity; miniHecho = true;
+      jefe = nuevoJefe(${mini}); jefe.x = 480; jefe.cd = 0; jefe.n = 3; act(0.016)`);
+    assert.equal(j.ejecutar('obs.filter(o => o.t === "dron").length'), 1);
+    assert.ok(j.ejecutar('obs.find(o => o.t === "dron").x + 34 <= W'));
+    const x = j.ejecutar('obs.find(o => o.t === "dron").x');
+    j.ejecutar("act(0.1)");
+    assert.ok(j.ejecutar('obs.find(o => o.t === "dron").x') < x);
+    assert.equal(j.ejecutar("dist"), 0);
+    j.ejecutar(`(() => { const dron = obs.find(o => o.t === "dron");
+      bal = [{x: dron.x - 8, y: dron.y + dron.h / 2, vx: 640, dm: 1}]; act(0.016); })()`);
+    assert.equal(j.ejecutar('obs.some(o => o.t === "dron")'), false);
+  }
+});
+
+test("los jefes incorporan ráfagas y proyectiles diferentes en la segunda fase", () => {
+  const j = juego({ son: false, vib: false });
+  for (const [nivel, turno] of [[1, 1], [3, 1], [7, 0], [10, 3], [6, 1], [9, 1]]) {
+    j.ejecutar(`empezar(${nivel}); jefe = nuevoJefe(false); jefe.x = 480; jefe.cd = 0; jefe.n = ${turno}; moverJefe(0)`);
+    assert.equal(j.ejecutar("balE.length"), 1, `región ${nivel}, fase 1`);
+    j.ejecutar(`balE = []; jefe.fase = 2; jefe.cd = 0; jefe.n = ${turno}; moverJefe(0)`);
+    assert.equal(j.ejecutar("balE.length"), 2, `región ${nivel}, fase 2`);
+    assert.equal(j.ejecutar("balE.every(b => Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.vx))"), true);
+    if (nivel === 6 || nivel === 9) assert.equal(j.ejecutar("balE[0].onda > 0 && balE[1].faseOnda === Math.PI"), true);
+  }
+  j.ejecutar("empezar(4); jefe = nuevoJefe(false); jefe.x = 480; jefe.fase = 2; jefe.cd = 0; jefe.n = 1; moverJefe(0)");
+  assert.equal(j.ejecutar("balE.length"), 2);
+  assert.notEqual(j.ejecutar("balE[0].vy"), j.ejecutar("balE[1].vy"));
+});
+
+test("las embestidas tienen movimientos y ondas propios sin dejar al jefe fuera de combate", () => {
+  const j = juego({ son: false, vib: false });
+  for (const nivel of [2, 5, 8]) {
+    j.ejecutar(`empezar(${nivel}); jefe = nuevoJefe(false); jefe.x = 500; jefe.cd = 0; jefe.n = 1; moverJefe(0)`);
+    assert.equal(j.ejecutar('jefe.estado'), "carga");
+    assert.equal(j.ejecutar("balE.length"), nivel === 8 ? 1 : 0);
+    j.ejecutar(`balE = []; jefe = nuevoJefe(false); jefe.x = 500; jefe.cd = 0; jefe.n = 1; jefe.fase = 2; moverJefe(0)`);
+    assert.equal(j.ejecutar("balE.length"), nivel === 8 ? 2 : 1);
+    j.ejecutar("moverJefe(0.15); moverJefe(0.15)");
+    if (nivel === 2) assert.ok(j.ejecutar("SUELO - jefe.h - jefe.y") > 0);
+    for (let i = 0; i < 20 && j.ejecutar('jefe.estado === "carga"'); i++) j.ejecutar("moverJefe(0.1)");
+    assert.equal(j.ejecutar('jefe.estado'), "");
+    assert.equal(j.ejecutar("jefe.y"), j.ejecutar("SUELO - jefe.h"));
+    assert.ok(j.ejecutar("jefe.x") > 500);
+  }
+});
+
+test("los avisos sonoros se emiten una vez y la derrota visual termina sin alterar la recompensa", () => {
+  const j = juego({ son: false });
+  j.ejecutar(`empezar(1); miniHecho = true; prox = Infinity; jefe = nuevoJefe(false); jefe.x = 480; jefe.cd = 0.8;
+    let sonidosJefe = []; son = nombre => sonidosJefe.push(nombre); moverJefe(0.11); moverJefe(0.1)`);
+  assert.equal(j.ejecutar('sonidosJefe.filter(n => n === "avisoJefe").length'), 1);
+  j.ejecutar("danarJefe(999)");
+  assert.equal(j.ejecutar("jefe === null && !!bandera && !!derrotaJefe"), true);
+  assert.deepEqual(j.guardado().jefesVencidos, [1]);
+  assert.match(j.elemento("toast").textContent, /farola vuelve a brillar/);
+  j.ejecutar("congelar = 0; act(0.4)");
+  assert.ok(j.ejecutar("derrotaJefe.restante") > 0);
+  j.ejecutar("act(0.5)");
+  assert.equal(j.ejecutar("derrotaJefe"), null);
+});
+
+test("los proyectiles ondulantes siguen causando daño al atravesar a Chispa", () => {
+  const j = juego({ son: false, vib: false });
+  j.ejecutar(`empezar(6); miniHecho = true; prox = Infinity; jefe = nuevoJefe(false); jefe.x = 500; jefe.cd = 10;
+    balE = [{x: px + 90, y: py + 12, vx: -300, vy: 0, onda: 90, frecuencia: 2.5, faseOnda: 0}];
+    const vidasAntes = vidas; act(0.3)`);
+  assert.equal(j.ejecutar("vidas"), j.ejecutar("vidasAntes - 1"));
+});
+
+test("los paisajes de las diez regiones son distintos y no alteran la partida", () => {
+  const j = juego({ son: false, mus: false });
+  const paisajes = new Set();
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    j.ejecutar(`empezar(${nivel}); px = 160; dist = 100;`);
+    const antes = j.ejecutar("JSON.stringify({px, py, vidas, dist, obs, bal})");
+    j.limpiarTrazos();
+    j.ejecutar("paisajeRegion()");
+    paisajes.add(JSON.stringify(j.trazos));
+    j.ejecutar("dib()");
+    assert.equal(j.ejecutar("JSON.stringify({px, py, vidas, dist, obs, bal})"), antes);
+  }
+  assert.equal(paisajes.size, 10);
+});
+
+test("las plataformas tienen superficies contrastantes y dibujarlas no cambia la partida", () => {
+  const j = juego({ son: false, mus: false }, "loading", { registrarRectangulos: true });
+  j.ejecutar(`empezar(1); obs = []; plats = [
+    {x: 210, y: 120, w: 91}, {x: 420, y: 150, w: 93, alta: 1}
+  ]`);
+  const antes = j.ejecutar("JSON.stringify({plats, px, py, vidas, dist, obs, bal})");
+  j.ejecutar("dib()");
+  assert.equal(j.ejecutar("JSON.stringify({plats, px, py, vidas, dist, obs, bal})"), antes);
+
+  const luminancia = color => {
+    assert.match(color, /^#[0-9a-f]{6}$/i);
+    const canales = [1, 3, 5].map(i => {
+      const valor = parseInt(color.slice(i, i + 2), 16) / 255;
+      return valor <= 0.04045 ? valor / 12.92 : ((valor + 0.055) / 1.055) ** 2.4;
+    });
+    return canales[0] * 0.2126 + canales[1] * 0.7152 + canales[2] * 0.0722;
+  };
+  const colores = [];
+  for (const [x, y, w] of [[210, 120, 91], [420, 150, 93]]) {
+    const borde = j.rectangulos.find(r => r.x === x - 2 && r.y === y - 2 && r.w === w + 4);
+    const superficie = j.rectangulos.find(r => r.x === x && r.y === y && r.w === w && r.h > 1 && luminancia(r.color) > 0.5);
+    assert.ok(borde && superficie);
+    assert.ok((luminancia(superficie.color) + 0.05) / (luminancia(borde.color) + 0.05) >= 3);
+    colores.push(superficie.color);
+  }
+  assert.notEqual(colores[0], colores[1]);
+});
+
 test("el combo recompensa cinco enemigos y se reinicia al recibir daño", () => {
   const j = juego();
   j.ejecutar('empezar(1); for (let i = 0; i < 4; i++) matar({t: "bicho", x: 0, y: 0, w: 1, h: 1}); matar({t: "caja", x: 0, y: 0, w: 1, h: 1})');
@@ -273,6 +570,22 @@ test("el combo recompensa cinco enemigos y se reinicia al recibir daño", () => 
   assert.equal(j.ejecutar("S.orbes"), 3);
   j.ejecutar("golpe()");
   assert.equal(j.ejecutar("combo"), 0);
+});
+
+test("las minas y cajas no cuentan para el logro de derrotar enemigos", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1);
+    for (let i = 0; i < 50; i++) danar({t: i % 2 ? "caja" : "mina", x: 400, y: 200, w: 30, h: 22, hp: 2}, 2)`);
+  assert.equal(j.ejecutar("S.kills"), 0);
+  assert.equal(j.ejecutar('S.log.includes("tirador")'), false);
+  j.ejecutar(`for (let i = 0; i < 49; i++) matar({t: "bicho", x: 400, y: 200, w: 28, h: 22})`);
+  assert.equal(j.ejecutar('S.log.includes("tirador")'), false);
+  j.ejecutar('matar({t: "torreta", x: 400, y: 200, w: 28, h: 30})');
+  assert.equal(j.ejecutar("S.kills"), 50);
+  assert.equal(j.ejecutar('S.log.includes("tirador")'), true);
+  const anterior = juego({ kills: 52, log: [], son: false });
+  anterior.ejecutar('empezar(1); matar({t: "dron", x: 400, y: 200, w: 34, h: 20})');
+  assert.equal(anterior.ejecutar('S.log.includes("tirador")'), true);
 });
 
 test("caer sobre enemigos los derrota y permite un doble salto tras rebotar", () => {
@@ -387,6 +700,103 @@ test("las misiones verifican sus condiciones y solo premian una vez", () => {
   assert.equal(j.ejecutar("S.misiones.includes(1)"), true);
 });
 
+test("el indicador de misión distingue los orbes recogidos del premio del vigía", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(2); prox = Infinity; monSp = 7;
+    mon = Array.from({length: 7}, () => ({x: px + 10, y: py + 15})); act(0);
+    jefe = nuevoJefe(true); danarJefe(999); dib()`);
+  assert.ok(j.textos.includes("● 12"));
+  assert.ok(j.textos.includes("MISIÓN 7/12"));
+  j.ejecutar("fin(true)");
+  assert.equal(j.ejecutar("S.misiones.includes(2)"), false);
+  j.textos.length = 0;
+  j.ejecutar("empezar(2); orbesRecogidos = 12; dib()");
+  assert.ok(j.textos.includes("MISIÓN 12/12"));
+  j.ejecutar("fin(true)");
+  assert.equal(j.ejecutar("S.misiones.includes(2)"), true);
+  for (const inicio of ["empezar(1)", "empezar(2, true)", "empezar(2, false, true); tutorial = 0"]) {
+    j.textos.length = 0;
+    j.ejecutar(`${inicio}; dib()`);
+    assert.equal(j.textos.some(texto => texto.startsWith("MISIÓN ")), false);
+  }
+});
+
+test("el desafío de plataformas exige tres distintas y completar la región", () => {
+  const j = juego({ son: false, mus: false, misiones: [1] });
+  const aterrizar = indices => j.ejecutar(`(() => {
+    empezar(1); prox = Infinity; dist = meta * 0.25; act(0);
+    const ruta = plats.filter(p => p.alta); obs = []; mon = []; poderes = [];
+    for (const i of ${JSON.stringify(indices)}) {
+      const p = ruta[i]; p.x = px; plats = [p]; py = p.y - PH; vy = 10; enS = false; act(0);
+    }
+  })()`);
+  aterrizar([0, 0, 1]);
+  assert.equal(j.ejecutar("plataformasVisitadas.size"), 2);
+  j.ejecutar("fin(true)");
+  assert.equal(j.ejecutar("S.desafios.includes(1)"), false);
+  aterrizar([0, 1, 2]);
+  j.ejecutar("fin(false)");
+  assert.equal(j.ejecutar("S.desafios.includes(1)"), false);
+  aterrizar([0, 1, 2]);
+  j.ejecutar("fin(true)");
+  assert.equal(j.guardado().orbes, 10);
+  assert.deepEqual(j.guardado().desafios, [1]);
+  const recargado = juego(j.guardado());
+  recargado.ejecutar('escena(1)');
+  assert.match(recargado.elemento("cont").innerHTML, /Desafío adicional/);
+  assert.match(recargado.elemento("cont").innerHTML, /Completado/);
+  recargado.ejecutar('empezar(1); plataformasVisitadas = new Set([0, 1, 2]); fin(true)');
+  assert.equal(recargado.guardado().orbes, 10);
+  recargado.terminarEspera(700);
+  assert.doesNotMatch(recargado.elemento("cont").innerHTML, /Desafío completado: \+10/);
+});
+
+test("los desafíos de combate y exploración usan condiciones del intento", () => {
+  const combate = juego({ son: false, mus: false, misiones: [2] });
+  combate.ejecutar(`empezar(2);
+    for (let i = 0; i < 5; i++) danar({t: "mina", hp: 2, x: 400, y: 200, w: 30, h: 22}, 2);
+    for (let i = 0; i < 4; i++) danar({t: "bicho", hp: 1, x: 400, y: 200, w: 28, h: 22}, 1);
+    fin(true)`);
+  assert.equal(combate.ejecutar("S.desafios.includes(2)"), false);
+  const ganador = juego({ son: false, mus: false, misiones: [2] });
+  ganador.ejecutar(`empezar(2);
+    for (let i = 0; i < 5; i++) danar({t: "dron", hp: 1, x: 400, y: 200, w: 34, h: 20}, 1);
+    fin(true)`);
+  assert.deepEqual(ganador.guardado().desafios, [2]);
+  assert.equal(ganador.guardado().orbes, 13);
+  ganador.terminarEspera(700);
+  assert.match(ganador.elemento("cont").innerHTML, /Desafío completado: \+10/);
+
+  const exploracion = juego({ son: false, mus: false, misiones: [3] });
+  exploracion.ejecutar(`empezar(3); prox = Infinity; dist = meta * 0.13; act(0);
+    reparacion.x = px + PW; act(0)`);
+  assert.equal(exploracion.ejecutar("!!desafioRegion(3).cumplido()"), false);
+  exploracion.ejecutar(`
+    mon = Array.from({length: 6}, () => ({x: px + 13, y: py + 17})); act(0); fin(true)`);
+  assert.deepEqual(exploracion.guardado().desafios, [3]);
+  assert.equal(exploracion.guardado().orbes, 16);
+  exploracion.ejecutar('acc("secretos")');
+  assert.match(exploracion.elemento("cont").innerHTML, /Desafíos adicionales: 1 \/ 10/);
+});
+
+test("los desafíos conservan recompensas en memoria si falla el guardado", () => {
+  const j = juego({ son: false, mus: false, misiones: [1] });
+  j.ejecutar(`empezar(1); plataformasVisitadas = new Set([0, 1, 2]);
+    localStorage.setItem = () => { throw new Error("almacenamiento lleno"); }; fin(true)`);
+  assert.equal(j.ejecutar("S.orbes"), 10);
+  assert.equal(j.ejecutar("S.desafios.includes(1)"), true);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  assert.equal(j.guardado().desafios, undefined);
+});
+
+test("el desafío de la última región aparece también en la pantalla final", () => {
+  const j = juego({ son: false, mus: false, misiones: [10] });
+  j.ejecutar("empezar(10); plataformasVisitadas = new Set([0, 1, 2]); fin(true)");
+  j.terminarEspera(700);
+  assert.deepEqual(j.guardado().desafios, [10]);
+  assert.match(j.elemento("cont").innerHTML, /Desafío completado: \+10/);
+});
+
 test("la estación repara el obstáculo y la pieza se recoge y guarda", () => {
   const j = juego();
   j.ejecutar("empezar(1); dist = meta * 0.13; act(0)");
@@ -421,8 +831,8 @@ test("los compañeros y controles se desbloquean y persisten", () => {
 test("la bifurcación ofrece plataformas con premios y el compañero atrae orbes", () => {
   const j = juego({ secretos: [1, 2, 3], companero: 1 });
   j.ejecutar("empezar(1); dist = meta * 0.25; act(0)");
-  assert.equal(j.ejecutar("plats.filter(p => p.alta).length"), 5);
-  assert.equal(j.ejecutar('obs.filter(o => o.t === "dron").length >= 3'), true);
+  assert.ok(j.ejecutar("plats.filter(p => p.alta).length") >= 4);
+  assert.ok(j.ejecutar('obs.filter(o => o.t === "dron").length') >= 2);
   const obstaculos = j.ejecutar("obs.length");
   j.ejecutar("prox = 0; act(0)");
   assert.equal(j.ejecutar("obs.length"), obstaculos);
@@ -431,8 +841,10 @@ test("la bifurcación ofrece plataformas con premios y el compañero atrae orbes
 });
 
 test("la práctica guía los controles sin alterar la región ni contar saltos", () => {
-  const j = juego({ niv: 4, jumps: 20 });
+  const j = juego({ niv: 4, jumps: 20, jefesVencidos: [10] });
   j.ejecutar('acc("practica"); derecha = true; act(0.016); derecha = false; sp = 0.12; act(0.016); sp = 0.12; act(0.016)');
+  assert.equal(j.ejecutar("poderJefe || poderTiempo"), 0);
+  assert.doesNotMatch(j.elemento("toast").textContent || "", /Luz del Núcleo/);
   assert.equal(j.ejecutar("tutorial"), 3);
   j.ejecutar("py = SUELO - PH; vy = 0; enS = true; agacha = true; act(0.016); disp = true; act(0.016)");
   assert.equal(j.ejecutar("modo"), "menu");
@@ -469,6 +881,7 @@ test("teclado y multitáctil permiten combinar acciones y se limpian al pausar",
   j.elemento("bDer").emitir("pointerdown", puntero(1));
   j.elemento("bSalto").emitir("pointerdown", puntero(2));
   j.elemento("bDisp").emitir("pointerdown", puntero(3));
+  j.terminarEspera(250);
   assert.equal(j.ejecutar("derecha && sost && disp && sp > 0"), true);
   j.evento("keyup", tecla("d"));
   j.evento("keyup", tecla("ArrowRight"));
@@ -502,9 +915,56 @@ test("deslizar desde disparar mantiene la captura y permite agacharse fuera del 
   disparo.emitir("pointerdown", { pointerId: 7, clientY: 100, isTrusted: true, preventDefault() {} });
   assert.equal(disparo.punteroCapturado, 7);
   disparo.emitir("pointermove", { pointerId: 7, clientY: 140 });
-  assert.equal(j.ejecutar("disp && agacha"), true);
+  assert.equal(j.ejecutar("!disp && agacha"), true);
   disparo.emitir("pointerup", { pointerId: 7 });
   assert.equal(j.ejecutar("disp || agacha"), false);
+});
+
+test("agacharse deslizando no dispara ni invalida la misión con arma especial", () => {
+  const j = juego({ son: false, mus: false }), disparo = j.elemento("bDisp");
+  j.ejecutar("empezar(1); arma = ARMAS[0]; mun = 10");
+  disparo.emitir("pointerdown", { pointerId: 7, clientY: 100, preventDefault() {} });
+  j.ejecutar("act(0.016)");
+  disparo.emitir("pointermove", { pointerId: 7, clientY: 140 });
+  j.terminarEspera(250);
+  j.ejecutar("act(0.016)");
+  disparo.emitir("pointerup", { pointerId: 7 });
+  j.ejecutar("act(0.016); fin(true)");
+  assert.equal(j.ejecutar("mun"), 10);
+  assert.equal(j.ejecutar("especialUsada"), false);
+  assert.equal(j.ejecutar("S.misiones.includes(1)"), true);
+});
+
+test("un toque dispara y una pulsación mantenida permite fuego continuo", () => {
+  const toque = juego({ son: false }), boton = toque.elemento("bDisp");
+  toque.ejecutar("empezar(1)");
+  boton.emitir("pointerdown", { pointerId: 1, clientY: 100, preventDefault() {} });
+  boton.emitir("pointerup", { pointerId: 1 });
+  toque.terminarEspera(250);
+  toque.ejecutar("act(0.016)");
+  assert.equal(toque.ejecutar("bal.length"), 1);
+  const mantenido = juego({ son: false }), fuego = mantenido.elemento("bDisp");
+  mantenido.ejecutar("empezar(1)");
+  fuego.emitir("pointerdown", { pointerId: 2, clientY: 100, preventDefault() {} });
+  mantenido.terminarEspera(250);
+  mantenido.ejecutar("act(0.016); act(0.3)");
+  assert.equal(mantenido.ejecutar("bal.length"), 2);
+  fuego.emitir("pointerup", { pointerId: 2 });
+  mantenido.ejecutar("act(0.3)");
+  assert.equal(mantenido.ejecutar("bal.length"), 2);
+});
+
+test("cancelar o pausar una pulsación pendiente no dispara después", () => {
+  for (const salida of ["cancelar", "pausa"]) {
+    const j = juego({ son: false }), boton = j.elemento("bDisp");
+    j.ejecutar("empezar(1)");
+    boton.emitir("pointerdown", { pointerId: 2, clientY: 100, preventDefault() {} });
+    if (salida === "cancelar") boton.emitir("pointercancel", { pointerId: 2 });
+    else j.ejecutar("alternar(); alternar()");
+    j.terminarEspera(250);
+    j.ejecutar("act(0.016)");
+    assert.equal(j.ejecutar("bal.length"), 0, salida);
+  }
 });
 
 test("los disparos avanzan, los proyectiles enemigos siguen la cámara y los jefes atacan", () => {
@@ -534,6 +994,18 @@ test("las armas avanzan incluso al correr y el rayo permanece ligado al escenari
   const anterior = j.ejecutar("bal[0].x");
   j.ejecutar("act(0.033)");
   assert.ok(j.ejecutar("bal[0].x") < anterior);
+});
+
+test("la escopeta alcanza el ojo del vigía y del jefe de Fábrica desde la posición de combate", () => {
+  for (const mini of [true, false]) {
+    const j = juego({ son: false, mus: false });
+    j.ejecutar(`empezar(8); jefe = nuevoJefe(${mini}); jefe.x = 500; jefe.cd = Infinity;
+      prox = Infinity; px = 160; py = puntoDebil(jefe).cy - 15; arma = ARMAS[7]; mun = 18;
+      let numeroAzar = 0; Math.random = () => numeroAzar++ % 2 ? 0.5 : 0; disparar()`);
+    const vida = j.ejecutar("jefe.hp");
+    j.ejecutar("for (let i = 0; i < 50; i++) act(0.016)");
+    assert.ok(j.ejecutar("jefe.hp") < vida, mini ? "vigía" : "jefe final");
+  }
 });
 
 test("un proyectil rápido alcanza a Chispa entre cuadros sin alcanzar trayectorias lejanas", () => {
@@ -582,27 +1054,41 @@ test("cada ruta alta es distinta y varía entre intentos sin alterar su identida
   const rutas = new Set();
   for (let nivel = 1; nivel <= 10; nivel++) {
     const j = juego();
+    for (const [azar, cantidad] of [[0, 5], [0.5, 4], [0.999, 6]]) {
+      j.ejecutar(`Math.random = () => ${azar}; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
+      const ruta = JSON.parse(j.ejecutar("JSON.stringify(plats.filter(p => p.alta).map(p => [p.pasoAlta, p.w, p.x]))"));
+      assert.equal(ruta.length, cantidad, `región ${nivel}`);
+      const secuencia = ruta.map(p => p[0]).join(",");
+      assert.equal(rutas.has(secuencia), false, `secuencia repetida en región ${nivel}`);
+      rutas.add(secuencia);
+      assert.equal(j.ejecutar("mon.filter(m => m.pasoAlta !== undefined).length"), cantidad * 3);
+      assert.ok(j.ejecutar("monSp") >= cantidad * 3);
+      assert.equal(j.ejecutar('obs.filter(o => o.t === "dron").length'), cantidad - 2);
+      assert.ok(j.ejecutar("forkHasta - dist") > ruta.at(-1)[2] + ruta.at(-1)[1]);
+    }
     j.ejecutar(`Math.random = () => 0; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
     const primera = JSON.parse(j.ejecutar("JSON.stringify(plats.filter(p => p.alta).map(p => [p.pasoAlta, p.w, p.x]))"));
-    j.ejecutar(`Math.random = () => 0.999; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
+    j.ejecutar(`Math.random = () => 0.333; empezar(${nivel}); prox = Infinity; dist = meta * 0.25; act(0)`);
     const segunda = JSON.parse(j.ejecutar("JSON.stringify(plats.filter(p => p.alta).map(p => [p.pasoAlta, p.w, p.x]))"));
     assert.notDeepEqual(primera, segunda, `variación en región ${nivel}`);
     assert.deepEqual(primera.map(p => p[0]), segunda.map(p => p[0]));
-    rutas.add(primera.map(p => p[0]).join(","));
   }
-  assert.equal(rutas.size, 10);
+  assert.equal(rutas.size, 30);
 });
 
 test("las plataformas de cada ruta alta se pueden alcanzar y se adaptan al girar", () => {
-  for (const [ancho, alto] of [[390, 844], [844, 390]]) for (let nivel = 1; nivel <= 10; nivel++) for (const azar of [0, 0.999]) for (let dificultad = 0; dificultad <= 2; dificultad++) {
+  for (const [ancho, alto] of [[390, 844], [844, 390]]) for (let nivel = 1; nivel <= 10; nivel++) for (let variante = 0; variante < 3; variante++) for (const azar of [0, 0.999]) for (let dificultad = 0; dificultad <= 2; dificultad++) {
     const j = juego();
-    j.ejecutar(`Math.random = () => ${azar}; innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); S.dif = ${dificultad}; empezar(${nivel});
-      prox = Infinity; dist = meta * 0.25; act(0); dist = 0; forkHasta = Infinity;
+    j.ejecutar(`innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); S.dif = ${dificultad}; empezar(${nivel});
+      prox = Infinity; proxPoder = Infinity; proxArma = Infinity; proxPl = Infinity;
+      let primerAzarRuta = true; Math.random = () => { if (primerAzarRuta) { primerAzarRuta = false; return (${variante} + 0.5) / 3; } return ${azar}; };
+      dist = meta * 0.25; act(0); dist = 0; forkHasta = Infinity;
       obs = []; mon = []; poderes = []; px = 160; derecha = true;
       plats = plats.filter(p => p.alta);
       const desplazamiento = plats.find(p => p.indiceAlta === 0).x - 210;
       plats.filter(p => p.alta).forEach(p => { p.x -= desplazamiento; });`);
-    for (let i = 0; i < 5; i++) {
+    const cantidad = j.ejecutar("plats.length");
+    for (let i = 0; i < cantidad; i++) {
       j.ejecutar("derecha = true");
       if (i > 0) {
         for (let t = 0; t < 100 && j.ejecutar(`px + 20 < plats.find(p => p.indiceAlta === ${i - 1}).x + plats.find(p => p.indiceAlta === ${i - 1}).w - 15`); t++) j.ejecutar("act(0.016)");
@@ -615,12 +1101,12 @@ test("las plataformas de cada ruta alta se pueden alcanzar y se adaptan al girar
         j.ejecutar("act(0.016)");
         if (j.ejecutar(`enS && plats.some(p => p.indiceAlta === ${i} && Math.abs(py + PH - p.y) < 1)`)) { llegada = true; break; }
       }
-      assert.equal(llegada, true, `plataforma ${i}, región ${nivel}, dificultad ${dificultad}, ${ancho}x${alto}, azar ${azar}`);
+      assert.equal(llegada, true, `plataforma ${i}, región ${nivel}, variante ${variante}, dificultad ${dificultad}, ${ancho}x${alto}, azar ${azar}`);
     }
     if (alto > ancho) {
       j.ejecutar("derecha = false; innerWidth = 844; innerHeight = 390; ajustar()");
       assert.ok(j.ejecutar("py >= 0"));
-      assert.ok(j.ejecutar("Math.abs(py + PH - plats.find(p => p.indiceAlta === 4).y) < 1"));
+      assert.ok(j.ejecutar(`Math.abs(py + PH - plats.find(p => p.indiceAlta === ${cantidad - 1}).y) < 1`));
     }
   }
 });
@@ -698,6 +1184,40 @@ test("los tramos tranquilos separan más los obstáculos sin cambiar la dificult
       assert.equal(j.ejecutar("vel"), j.ejecutar(`NIV[${nivel - 1}].v * DIF[${dificultad}].v`));
     }
   }
+});
+
+test("las tandas reservan tiempo para reaccionar al correr, incluso tras parejas", () => {
+  for (let nivel = 1; nivel <= 10; nivel++) for (let dificultad = 0; dificultad <= 2; dificultad++) for (const pareja of [false, true]) {
+    const j = juego({ son: false, mus: false, dif: dificultad });
+    j.ejecutar(`empezar(${nivel}); Math.random = () => ${pareja ? 0.1 : 0.99};
+      miniHecho = true; forkHecho = true; reparacion = {x: -10000, hecha: true}; secretoCreado = true;
+      tramoActual = TRAMOS[2]; tandasTramo = 1; bolsaObstaculos = ["pico"]; prox = 0; act(0)`);
+    const distanciaPareja = pareja ? j.ejecutar("obs[1].x - obs[0].x") : 0;
+    if (pareja) assert.equal(j.ejecutar("obs.length"), 2);
+    const velocidadMaxima = j.ejecutar("vel * 1.5 * (cfg.viento ? 1.3 : 1) * 1.12");
+    const separacion = j.ejecutar("prox - dist") - distanciaPareja;
+    const margen = (separacion - 110 - 26) / velocidadMaxima + 650 / (velocidadMaxima + 130) - 650 / velocidadMaxima;
+    assert.ok(margen >= 0.8 - 1e-9, `región ${nivel}, dificultad ${dificultad}, pareja ${pareja}`);
+  }
+});
+
+test("el ritmo de generación de supervivencia conserva su separación anterior", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1, true); Math.random = () => 0.99;
+    tramoActual = TRAMOS[2]; tandasTramo = 1; bolsaObstaculos = ["pico"]; prox = 0; act(0)`);
+  const esperada = j.ejecutar("Math.max(vel * 1.1, vel * cfg.g * (0.7 + 0.99 * 0.6) * TRAMOS[2].separacion)");
+  assert.ok(Math.abs(j.ejecutar("prox") - esperada) < 1e-8);
+});
+
+test("la estación espera a que pase la tanda anterior y reserva espacio para la siguiente", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1); dist = meta * 0.13; prox = Infinity;
+    obs = [{t: "pico", x: 680, y: SUELO - 24, w: 28, h: 24, hp: 99, vx: 0}]; act(0)`);
+  assert.equal(j.ejecutar("reparacion"), null);
+  j.ejecutar("obs[0].x = -100; prox = dist; act(0)");
+  assert.equal(j.ejecutar("!!reparacion"), true);
+  assert.equal(j.ejecutar('obs.filter(o => o.x >= W).length'), 1);
+  assert.ok(j.ejecutar("prox - dist >= 140 + separacionSegura() - 1e-8"));
 });
 
 test("las parejas no repiten tipo ni combinan obstáculos incompatibles", () => {
@@ -878,6 +1398,35 @@ test("supervivencia conserva regiones y estrellas y guarda el mejor tiempo", () 
   assert.equal(j.ejecutar("supervivencia"), false);
 });
 
+test("salir, reiniciar o cambiar de región guarda el récord y los orbes de supervivencia", () => {
+  for (const salida of ['acc("menu")', 'acc("reiniciar")', "empezar(3)"]) {
+    const j = juego({ niv: 2, des: 3, est: { 1: 2 }, orbes: 10, recordSupervivencia: 5, son: false });
+    j.ejecutar(`acc("iniciarSupervivencia"); mon = [{x: px + 10, y: py + 15}]; act(0);
+      tiempoSupervivencia = 30.9; alternar(); ${salida}`);
+    const guardado = j.guardado();
+    assert.equal(guardado.orbes, 11, salida);
+    assert.equal(guardado.recordSupervivencia, 30, salida);
+    assert.equal(guardado.niv, 2, salida);
+    assert.equal(guardado.des, 3, salida);
+    assert.equal(guardado.est[1], 2, salida);
+  }
+});
+
+test("al salir de supervivencia se avisa si no se puede guardar y se conserva el récord en memoria", () => {
+  const j = juego({ orbes: 10, recordSupervivencia: 40, son: false });
+  j.ejecutar(`acc("iniciarSupervivencia"); mon = [{x: px + 10, y: py + 15}]; act(0);
+    tiempoSupervivencia = 55; alternar(); const original = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error("almacenamiento lleno"); }; acc("menu")`);
+  assert.equal(j.guardado().recordSupervivencia, 40);
+  assert.equal(j.guardado().orbes, 10);
+  assert.equal(j.ejecutar("S.recordSupervivencia"), 55);
+  assert.equal(j.ejecutar("S.orbes"), 11);
+  assert.match(j.elemento("toast").textContent, /No se pudo guardar/);
+  j.ejecutar('localStorage.setItem = original; acc("guardar")');
+  assert.equal(j.guardado().recordSupervivencia, 55);
+  assert.equal(j.guardado().orbes, 11);
+});
+
 test("supervivencia avanza y genera obstáculos aunque Chispa permanezca quieta", () => {
   const j = juego({ son: false });
   j.ejecutar("empezar(1, true); for (let i = 0; i < 70; i++) act(0.033)");
@@ -947,7 +1496,7 @@ test("eventos, ruta arriesgada y personalización se integran sin alterar el pro
   recargado.ejecutar("tt = 52; act(0); tt = 70; act(0)");
   assert.equal(recargado.ejecutar("evento.tipo"), "persecucion");
   recargado.ejecutar("empezar(1); prox = Infinity; dist = meta * 0.25; act(0)");
-  assert.equal(recargado.ejecutar("mon.length"), 15);
+  assert.equal(recargado.ejecutar("mon.length"), recargado.ejecutar("plats.filter(p => p.alta).length * 3"));
 });
 
 test("los enemigos que absorben luz oscurecen el escenario solo mientras están vivos y visibles", () => {
