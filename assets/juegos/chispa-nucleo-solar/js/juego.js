@@ -639,8 +639,15 @@ function getWeaponUsage() {
     }
     const antes = py + PH;
     vy += g * dt; py += vy * dt;
+    if (py < 0) { py = 0; vy = Math.max(0, vy); }
     const cayendo = vy > 0;
-    const pl = vy >= 0 && plats.find(q => px + PW - 4 > q.x - V * dt && px + 4 < q.x - V * dt + q.w && antes <= q.y + 3 && py + PH >= q.y);
+    let pl = null;
+    if (vy >= 0) {
+      for (const q of plats) {
+        if (px + PW - 4 > q.x - V * dt && px + 4 < q.x - V * dt + q.w &&
+            antes <= q.y + 3 && py + PH >= q.y && (!pl || q.y < pl.y)) pl = q;
+      }
+    }
     if (pl) {
       py = pl.y - PH; vy = 0; enS = true; saltos = 0;
       if (pl.alta) { if (Number.isInteger(pl.indiceAlta)) plataformasVisitadas.add(pl.indiceAlta); logro("alta"); }
@@ -1403,11 +1410,6 @@ function getWeaponUsage() {
       ctx.fillStyle = S.companero === 1 ? "#b388ff" : "#80deea";
       ctx.beginPath(); ctx.arc(px - 15, py + 4 + Math.sin(tt * 5) * 4, 9, 0, 7); ctx.fill();
       ctx.fillStyle = "#263238"; ctx.fillRect(px - 18, py + 2 + Math.sin(tt * 5) * 4, 6, 3);
-    }
-    for (const o of obs) {
-      if (o.dead || o.x < px || o.x > W) continue;
-      ctx.fillStyle = "#ffeb3b"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.fillText("!", Math.min(vertical ? (W + 22) / 1.1 - 12 : W, o.x + o.w / 2), Math.max(20, o.y - 4));
     }
     ctx.restore();
     if (jefe) {

@@ -137,6 +137,24 @@ test("la cámara vertical acerca el mundo sin alterar la vista horizontal", () =
   assert.ok(!j.textos.includes("LUMEN // RED DE LUZ"));
 });
 
+test("los saltos mantienen a Chispa visible y permiten aterrizar en todas las regiones", () => {
+  for (const [ancho, alto] of [[568, 320], [844, 390], [1000, 320]]) {
+    for (let nivel = 1; nivel <= 10; nivel++) {
+      const j = juego({ son: false, mus: false });
+      j.ejecutar(`innerWidth = ${ancho}; innerHeight = ${alto}; ajustar(); empezar(${nivel});
+        prox = proxPl = proxPoder = proxArma = Infinity; sp = 0.12;
+        let alturaMinima = py;
+        for (let i = 0; i < 180; i++) {
+          if (i === 20) sp = 0.12;
+          act(0.016); alturaMinima = Math.min(alturaMinima, py);
+        }`);
+      assert.ok(j.ejecutar("alturaMinima") >= 0, `región ${nivel}, ${ancho}x${alto}`);
+      assert.equal(j.ejecutar("py + PH"), j.ejecutar("SUELO"), `aterrizaje en región ${nivel}`);
+      assert.equal(j.ejecutar("enS"), true);
+    }
+  }
+});
+
 test("en vertical pide girar y detiene la partida sin reactivar controles al regresar", () => {
   const j = juego(), tecla = key => ({ key, repeat: false, preventDefault() {} });
   j.ejecutar("empezar(1); px = 160");
@@ -445,6 +463,20 @@ test("los jefes no dibujan líneas de ataque y conservan la señal del punto dé
       assert.equal(j.ejecutar("circulos.some(c => c.x === puntoDebil(jefe).cx && c.y === puntoDebil(jefe).cy && c.radio === 15)"), true);
     }
   }
+});
+
+test("enemigos y obstáculos no muestran signos de alerta y conservan los demás indicadores", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(2);
+    ["bicho", "dron", "pico", "laser"].forEach((tipo, i) => { aparecer(0, tipo).x = 220 + i * 70; });
+    secreto = {x: 400, y: SUELO - 115};
+    jefe = nuevoJefe(false); jefe.x = 500;`);
+  const antes = j.ejecutar("JSON.stringify({obs, jefe, vidas, px, py})");
+  j.ejecutar("dib()");
+  assert.equal(j.textos.includes("!"), false);
+  assert.ok(j.textos.includes("?"));
+  assert.ok(j.textos.includes("DISPARA AL OJO"));
+  assert.equal(j.ejecutar("JSON.stringify({obs, jefe, vidas, px, py})"), antes);
 });
 
 test("los drones invocados aparecen y avanzan durante el combate contra el jefe", () => {
@@ -1048,6 +1080,22 @@ test("plataformas y huecos se detectan en su posición tras mover la cámara", (
   j.ejecutar(`empezar(1); prox = Infinity; px = 160; derecha = true;
     obs = [{t: "hueco", x: px + 15, y: SUELO, w: 110, h: 0, hp: 99, vx: 0}]; act(0.1)`);
   assert.ok(j.ejecutar("py > SUELO - PH"));
+});
+
+test("al caer sobre plataformas superpuestas Chispa aterriza en la superior", () => {
+  for (const nivel of [4, 10]) for (const superiorPrimero of [false, true]) for (const superiorAlta of [false, true]) {
+    const j = juego({ son: false, mus: false });
+    j.ejecutar(`empezar(${nivel}); prox = proxPl = proxPoder = proxArma = Infinity;
+      px = 160; py = 140 - PH - 2; vy = 600; enS = false;
+      const superior = {x: 150, y: 140, w: 100, alta: ${superiorAlta}, indiceAlta: 2};
+      const inferior = {x: 150, y: 145, w: 100, alta: ${!superiorAlta}, indiceAlta: 1};
+      plats = ${superiorPrimero ? "[superior, inferior]" : "[inferior, superior]"};
+      act(0.016)`);
+    assert.equal(j.ejecutar("py + PH"), 140, `región ${nivel}`);
+    assert.equal(j.ejecutar("enS"), true);
+    assert.equal(j.ejecutar("plataformasVisitadas.has(2)"), superiorAlta);
+    assert.equal(j.ejecutar("plataformasVisitadas.has(1)"), false);
+  }
 });
 
 test("cada ruta alta es distinta y varía entre intentos sin alterar su identidad", () => {
