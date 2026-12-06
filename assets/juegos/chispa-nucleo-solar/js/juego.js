@@ -4,7 +4,7 @@
     { n: "Calles Apagadas", v: 220, g: 2.2, t: ["pico", "barrera", "mina"], h: 225, e: "Las farolas de Lumen se han apagado. Chispa sale de su taller con su cañón de luz.", r: "Salta los pinchos y barreras; también puedes disparar a las minas." },
     { n: "Mercado Oscuro", v: 235, g: 2.0, t: ["pico", "bicho", "laser", "mina"], h: 265, osc: 300, e: "Los puestos están vacíos y unos bichos de metal merodean entre las sombras.", r: "Dispara a los bichos y minas. Agáchate bajo los láseres. En la oscuridad solo ves cerca." },
     { n: "Puente Roto", v: 245, g: 2.0, t: ["pico", "hueco", "bicho", "barrera"], h: 195, viento: 1, e: "El puente sobre el río quedó partido en pedazos.", r: "Salta los huecos y las barreras. El viento acelera y frena el paso." },
-    { n: "Cielo de Drones", v: 255, g: 1.9, t: ["dron", "bicho", "pico", "portal"], h: 330, plat: 1, e: "Drones vigilantes patrullan a la altura de tu cabeza.", r: "Derriba los drones y evita los campos aéreos. Usa las plataformas flotantes." },
+    { n: "Cielo de Drones", v: 255, g: 1.9, t: ["dron", "bicho", "pico", "portal"], h: 330, plat: 1, e: "Drones vigilantes patrullan a la altura de tu cabeza.", r: "Derriba los drones y evita los campos aéreos. Usa las plataformas flotantes. Algunos drones iluminan su casco antes de lanzarse en picada." },
     { n: "Almacén", v: 260, g: 1.9, t: ["caja", "pico", "bicho", "dron", "sierra"], h: 28, e: "Cajas apiladas bloquean el paso.", r: "Rompe las cajas con 2 disparos o sáltalas. Esquiva las sierras móviles." },
     { n: "Luna de Neón", v: 290, g: 1.9, gr: 1150, t: ["bicho", "dron", "hueco", "caja", "portal"], h: 285, e: "Una anomalía debilita la gravedad: cada salto es larguísimo.", r: "Controla tus saltos con poca gravedad y evita los campos aéreos." },
     { n: "Torres de Vigilancia", v: 270, g: 1.8, t: ["torreta", "pico", "dron", "laser"], h: 160, osc: 230, e: "Las torretas disparan a ras del suelo.", r: "Salta los disparos, destruye las torretas y agáchate bajo los láseres." },
@@ -57,8 +57,8 @@
     "En la ciudad de Lumen, las luces nunca se apagaban… hasta la noche del Gran Apagón.",
     "Una máquina oscura robó el Núcleo Solar, el corazón de energía que iluminaba cada calle. Sin él, los drones patrullan y los bichos de metal reinan en las sombras.",
     "Chispa, un pequeño robot reparador con un cañón de luz, decidió recuperarlo. Tendrá que cruzar diez regiones hasta la cima de la torre.",
-    "Usa ◀ y ▶ o las flechas izquierda / derecha y A / D para moverte. Salta con SALTAR, ↑, Z o espacio (dos toques: doble salto; mantén SALTAR mientras avanzas para correr) y usa DISPARAR o X para atacar hacia delante. Toca DISPARAR para un disparo, mantenlo para disparar continuamente o desliza enseguida hacia abajo para agacharte sin disparar (también puedes usar ↓ / S). En cada región hay una ruta alta opcional con premios y una ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y llega a la bandera. ¡Buena suerte!",
-    "Cae sobre bichos, drones y torretas para derrotarlos y rebotar. Los saltos no dañan a los jefes ni destruyen los obstáculos."
+    "Usa ◀ y ▶ o las flechas izquierda / derecha y A / D para moverte. Salta con SALTAR, ↑, Z o espacio (dos toques: doble salto; mantén SALTAR mientras avanzas para correr) y usa DISPARAR o X para atacar hacia delante. Usa ARMA o C para cambiar entre el cañón básico y el arma especial que conserves. Puedes saltar un instante después de salir de un borde. Toca DISPARAR para un disparo, mantenlo para disparar continuamente o desliza enseguida hacia abajo para agacharte sin disparar (también puedes usar ↓ / S). Durante un mecanismo, agáchate y pulsa SALTAR para bajar de una plataforma. En cada región hay una ruta alta opcional con premios y una ruta baja más segura. Al final de cada región te espera un enemigo final: derrótalo y llega a la bandera. ¡Buena suerte!",
+    "Cae sobre bichos, drones y torretas para derrotarlos y rebotar. Los saltos no dañan a los jefes ni destruyen los obstáculos. Recoge todos los orbes de la región, incluidos los de la ruta alta, para obtener la forma solar durante el combate final. El contador aumenta a medida que aparecen orbes. Es una transformación visual: no cambia el daño ni la resistencia."
   ];
   const FINAL = [
     "Chispa esquivó el último disparo y apuntó con todo su cañón. El Gran Apagón estalló en mil chispas.",
@@ -162,14 +162,15 @@
 
   // ---------- 4. ESTADO DEL JUEGO ----------
   const cv = $("c"), ctx = cv.getContext("2d"), W = 640, PW = 26, PH = 34;
+  const IMPULSO_DOBLE = 560 * Math.sqrt(0.7); // La altura del salto depende del cuadrado del impulso.
   let px = 90;
   let H = 320, SUELO = 250, vertical = false, hudX = 10;   // se ajustan al tamaño de la pantalla (ver ajustar)
   let modo = "menu", nivel = 1, esc = 1, cfg = NIV[0], dist = 0, vel = 0, meta = 1, tt = 0, py = SUELO - PH, vy = 0, enS = true;
-  let arma = null, mun = 0, armas = [], proxArma = 0;
+  let arma = null, armaGuardada = null, mun = 0, armas = [], proxArma = 0;
   let ef = { e: false, i: 0, l: 0, s: 0 }, poderes = [], proxPoder = 0, agacha = false;   // objetos mágicos y agacharse
   let plats = [], proxPl = 0, miniHecho = false, forkHecho = false, forkHasta = 0, cartel = null;                                         // plataformas y mini jefe
   let flash = 0, sac = 0, congelar = 0, mt = 0, mp = 0;                                    // golpes visuales y música   // arma actual, munición y armas tiradas en el suelo
-  let saltos = 0, sp = 0, disp = false, cd = 0, inv = 0, vidas = 3, obs = [], bal = [], balE = [], mon = [], part = [], prox = 0;
+  let saltos = 0, sp = 0, margenSalto = 0, disp = false, cd = 0, inv = 0, vidas = 3, obs = [], bal = [], balE = [], mon = [], part = [], prox = 0;
   let kills = 0, monSp = 0, monTom = 0, dano = false, jefe = null, bandera = null, sost = false, holdT = 0, corre = false;
   let combo = 0, orbesRecogidos = 0, especialUsada = false, reparacion = null, secreto = null, secretoCreado = false, tutorial = -1;
   let plataformasVisitadas = new Set();
@@ -177,8 +178,9 @@
   let tramoActual = null, tandasTramo = 0;
   let supervivencia = false, tiempoSupervivencia = 0, poderJefe = 0, poderTiempo = 0, escudoJefe = false, dificultadPartida = 1;
   let evento = null, proximoEvento = 18, eventosHechos = 0;
+  let encuentro = null, encuentroHecho = false;
   let izquierda = false, derecha = false, disparoPendiente = false;
-  let expresion = "", tiempoExpresion = 0, derrotaJefe = null;
+  let expresion = "", tiempoExpresion = 0, derrotaJefe = null, formaSolar = false, inicioFormaSolar = 0;
   let t0 = performance.now();
 
   const HISTORIA_SECRETA = [
@@ -218,7 +220,7 @@
     "TORRES: ALERTA DE TORMENTA", "FÁBRICA: BATERÍAS SOLARES",
     "ZONA ROJA: ÚLTIMA LUZ", "NÚCLEO: ENERGÍA DE LUMEN"
   ];
-  const misionTexto = n => n % 2 ? "Completa la región disparando solo el cañón básico." : "Completa la región recogiendo al menos 12 orbes.";
+  const misionTexto = n => n % 2 ? "Completa la región con el cañón básico, salvo en el mecanismo regional." : "Completa la región recogiendo al menos 12 orbes.";
   const DESAFIOS = [
     { texto: "Completa la región tras aterrizar en 3 plataformas distintas de la ruta alta.", cumplido: () => plataformasVisitadas.size >= 3 },
     { texto: "Completa la región tras derrotar a 5 enemigos.", cumplido: () => kills >= 5 },
@@ -240,7 +242,8 @@
     dificultadPartida = S.dif;
     const d = DIF[dificultadPartida];
     vel = cfg.v * d.v; meta = cfg.v * (48 + 4 * n); vidas = d.l + S.mej[0];
-    dist = 0; tt = 0; tiempoSupervivencia = 0; t0 = performance.now(); px = 90; py = SUELO - PH; vy = 0; enS = true; saltos = 0; sp = 0; cd = 0; inv = 0; arma = null; mun = 0; armas = []; proxArma = vel * 6;
+    dist = 0; tt = 0; tiempoSupervivencia = 0; t0 = performance.now(); px = 90; py = SUELO - PH; vy = 0; enS = true; saltos = 0; sp = 0; margenSalto = 0; cd = 0; inv = 0; arma = null; armaGuardada = null; mun = 0; armas = []; proxArma = vel * 6;
+    actualizarBotonArma();
     ef = { e: false, i: 0, l: 0, s: 0 }; poderes = []; proxPoder = vel * 12; agacha = false; flash = 0; sac = 0; congelar = 0; plats = []; proxPl = vel * 3; miniHecho = false; forkHecho = false; forkHasta = 0; cartel = null;
     obs = []; bal = []; balE = []; mon = []; part = []; prox = vel * 1.5;
     kills = 0; monSp = 0; monTom = 0; dano = false; jefe = null; bandera = null; holdT = 0; corre = false;
@@ -248,7 +251,8 @@
     plataformasVisitadas = new Set();
     bolsaObstaculos = []; ultimoObstaculo = null; tramoActual = null; tandasTramo = 0;
     evento = null; proximoEvento = 18; eventosHechos = 0;
-    expresion = ""; tiempoExpresion = 0; derrotaJefe = null;
+    encuentro = null; encuentroHecho = false;
+    expresion = ""; tiempoExpresion = 0; derrotaJefe = null; formaSolar = false; inicioFormaSolar = 0;
     const anterior = n === 1 ? 10 : n - 1;
     poderJefe = !supervivencia && !modoPractica && S.jefesVencidos.includes(anterior) ? anterior : 0;
     poderTiempo = poderJefe ? 20 : 0; escudoJefe = poderJefe === 1;
@@ -349,7 +353,7 @@
   }
 
   function fin(gana) {
-    modo = "fin"; limpiarControles(); let e = 0, desafioLogrado = false;
+    modo = "fin"; formaSolar = false; limpiarControles(); let e = 0, desafioLogrado = false;
     if (supervivencia) {
       const tiempo = Math.floor(tiempoSupervivencia);
       son("perder");
@@ -391,14 +395,79 @@
     { n: "Teledirigido", ic: "🎯", mun: 20, cd: 0.3, f: (x, y) => [{ x, y, vx: 420, dm: 2, hom: 1, w: 12, h: 6, c: "#69f0ae" }] },
     { n: "Cañón Solar", ic: "☀️", mun: 12, cd: 0.5, f: (x, y) => [{ x, y, vx: 480, dm: 3, per: 1, hit: new Set(), w: 46, h: 30, c: "#ffd740" }] }
   ];
+  const ENCUENTROS = [
+    { n: "Farolas en cortocircuito", color: "#ffe082", patron: "pulso", guardia: "bicho", puntos: [[0, 33], [38, 33]] },
+    { n: "Persianas del mercado", color: "#ff9d87", patron: "alterno", guardia: "saltador", puntos: [[0, 33], [0, 73], [0, 113]] },
+    { n: "Cerrojos del puente", color: "#b2ff59", patron: "fijo", guardia: "bicho", puntos: [[0, 33, 6], [36, 33, 6]] },
+    { n: "Antenas de vigilancia", color: "#ea80fc", patron: "fijo", guardia: "picado", puntos: [[0, 33], [32, 33], [64, 33]] },
+    { n: "Depósitos del almacén", color: "#ffb45c", patron: "fijo", guardia: "saltador", puntos: [[0, 33], [38, 33], [20, 72]] },
+    { n: "Satélites lunares", color: "#ce9cff", patron: "movil", guardia: "dron", puntos: [[0, 42], [36, 42]] },
+    { n: "Repetidores de la torre", color: "#b5faff", patron: "alterno", guardia: "torreta", puntos: [[0, 33], [36, 33]] },
+    { n: "Válvulas de la fábrica", color: "#ffcc80", patron: "pulso", guardia: "bicho", puntos: [[0, 33], [24, 62], [48, 33]] },
+    { n: "Sensores de la zona roja", color: "#ff7890", patron: "movil", guardia: "picado", puntos: [[0, 42], [30, 80], [60, 42]] },
+    { n: "Sellos del Núcleo", color: "#ffd740", patron: "alterno", guardia: "torreta", puntos: [[0, 33], [32, 33], [64, 33]] }
+  ];
+  function crearEncuentro() {
+    const config = ENCUENTROS[nivel - 1];
+    encuentro = { ...config, x: W + 180, activo: false, resuelto: false, guardiaEn: 5,
+      puntos: config.puntos.map(([dx, altura, hp = 1]) => ({ dx, altura, hp })) };
+    encuentroHecho = true;
+    prox = Math.max(prox, dist + W + 180 - 400 + separacionSegura());
+  }
+  function posicionPunto(p, i) {
+    return { x: encuentro.x + p.dx, y: SUELO - p.altura +
+      (encuentro.patron === "movil" ? Math.sin(tt * 2 + i * Math.PI) * 10 : 0), w: 26, h: 26 };
+  }
+  function plataformaDeApoyo() {
+    return plats.find(q => Math.abs(py + PH - q.y) < 3 && px + PW - 4 > q.x && px + 4 < q.x + q.w);
+  }
+  function puntoAbierto(i) {
+    if (encuentro.patron === "pulso") return Math.sin(tt * 2 + i * 0.8) > -0.5;
+    if (encuentro.patron === "alterno") return Math.floor(tt / 1.5) % 2 === i % 2;
+    return true;
+  }
+  function danarPunto(p, dm) {
+    p.hp -= dm;
+    if (p.hp <= 0 && encuentro.puntos.every(punto => punto.hp <= 0)) {
+      encuentro.resuelto = true;
+      armas = armas.filter(a => !a.recargaEncuentro);
+      if (arma) { armaGuardada = arma; arma = null; actualizarBotonArma(); }
+      son("poder"); toast(armaGuardada ? "Camino libre: cañón básico activo. Usa ARMA para recuperar el especial." : "Mecanismo desactivado: ¡camino libre!");
+    }
+  }
+  function guardiaEncuentro() {
+    const t = encuentro.guardia, dron = t === "dron" || t === "picado";
+    const o = { t: dron ? "dron" : t === "torreta" ? "torreta" : "bicho",
+      x: W - 40, hp: t === "torreta" ? 3 : 1, vx: t === "torreta" ? 0 : 65,
+      cd: 1.5, ph: 0, guardiaEncuentro: true, ritmo: 0, disparosGuardia: 0 };
+    if (dron) Object.assign(o, { y: SUELO - 90, w: 34, h: 20, amp: 20, fr: 2, pica: t === "picado" });
+    else if (t === "torreta") Object.assign(o, { y: SUELO - 30, w: 28, h: 30 });
+    else Object.assign(o, { y: SUELO - 22, w: 28, h: 22, hop: t === "saltador", base: SUELO - 22, t2: 1, vy2: 0 });
+    obs.push(o);
+  }
+  function actualizarBotonArma() {
+    const boton = $("bCambioArma");
+    boton.disabled = !arma && !armaGuardada;
+    boton.setAttribute("aria-pressed", arma ? "true" : "false");
+  }
+  function cambiarArma() {
+    if (arma) { armaGuardada = arma; arma = null; toast("Cañón básico activo"); }
+    else if (armaGuardada && mun > 0) {
+      arma = armaGuardada; armaGuardada = null;
+      const aviso = !supervivencia && nivel % 2 && !especialUsada && (!encuentro || encuentro.resuelto)
+        ? " · Disparar fuera del mecanismo invalida la misión" : "";
+      toast(arma.ic + " " + arma.n + ": " + mun + " disparos" + aviso);
+    }
+    actualizarBotonArma();
+  }
 function disparar() {
   const x = px + PW + 8, y = py + 15, primerDisparo = bal.length;
   const currentArma = arma; // capture weapon before potential nulling
   if (!arma) { bal.push({ x, y, vx: 640, dm: 1 }); cd = 0.26 * (1 - 0.1 * S.mej[2]); }
   else {
-    especialUsada = true;
-    arma.f(x, y).forEach(b => bal.push(b)); cd = arma.cd * (1 - 0.1 * S.mej[2]); mun--;
-    if (mun <= 0) { arma = null; toast("Sin munición: vuelves al cañón básico"); }
+    if (!encuentro || !encuentro.activo) especialUsada = true;
+    arma.f(x, y).forEach(b => { b.especial = true; bal.push(b); }); cd = arma.cd * (1 - 0.1 * S.mej[2]); mun--;
+    if (mun <= 0) { arma = null; armaGuardada = null; actualizarBotonArma(); toast("Sin munición: vuelves al cañón básico"); }
   }
   if (poderTiempo > 0 && poderJefe === 4) cd *= 0.6;
   if (poderTiempo > 0 && poderJefe === 5) bal.slice(primerDisparo).forEach(b => { b.dm += 1; });
@@ -587,6 +656,7 @@ function getWeaponUsage() {
         S.orbes += 5; monTom += 5; armas.push({ x: W + 20, y: SUELO - 22 }); poderes.push({ x: W + 90, y: SUELO - 80, t: Math.random() * 4 | 0 });
         toast("¡Vigía de " + cfg.n + " derrotado! +5 orbes y botín 🎁");
       } else {
+        formaSolar = false;
         let guardado = true;
         if (!supervivencia && !S.jefesVencidos.includes(nivel)) {
           S.jefesVencidos.push(nivel);
@@ -600,6 +670,10 @@ function getWeaponUsage() {
   function explotar(x, y, impactoJefe = false) {                     // explosión del cohete: daña todo lo cercano
     son("boom"); for (let i = 0; i < 3; i++) chispas(x, y, i ? "#ffb74d" : "#fff176");
     obs.forEach(o => { if (o.hp <= 50 && !o.dead && Math.hypot(o.x + o.w / 2 - x, o.y + o.h / 2 - y) < 80) danar(o, 4); });
+    if (encuentro && encuentro.activo && !encuentro.resuelto) encuentro.puntos.forEach((p, i) => {
+      const q = posicionPunto(p, i);
+      if (p.hp > 0 && puntoAbierto(i) && Math.hypot(q.x + q.w / 2 - x, q.y + q.h / 2 - y) < 80) danarPunto(p, 4);
+    });
     if (jefe && jefe.hp > 0) {
       const punto = puntoDebil(jefe);
       if (impactoJefe || Math.hypot(punto.cx - x, punto.cy - y) < 24) danarJefe(4);
@@ -622,14 +696,34 @@ function getWeaponUsage() {
     const xAnterior = px, pyAnterior = py, direccion = Number(derecha) - Number(izquierda);
     const destino = px + direccion * velocidad * dt;
     px = Math.max(30, Math.min(160, destino));
-    const V = jefe ? 0 : supervivencia ? velocidad : dt > 0 && direccion > 0 ? Math.max(0, destino - px) / dt : 0;
+    let V = jefe ? 0 : supervivencia ? velocidad : dt > 0 && direccion > 0 ? Math.max(0, destino - px) / dt : 0;
+    if (encuentro && !encuentro.resuelto && dt > 0) V = Math.min(V, Math.max(0, encuentro.x - 400) / dt);
     if (tutorial === 0 && direccion && dt > 0) tutorial = 1;
     if (corre && direccion && enS && Math.random() < 0.6) part.push({ x: px + 4, y: py + PH - 2, vx: -80 - Math.random() * 60, vy: -20 - Math.random() * 30, v: 0.3, c: "#cfd8dc" });
     dist += V * dt; tt += dt; sp -= dt; cd -= dt; inv -= dt;
+    if (encuentro) {
+      encuentro.x -= V * dt;
+      if (!encuentro.activo && encuentro.x <= 400) {
+        encuentro.activo = true;
+        toast(encuentro.n + ": usa " + ARMAS[nivel - 1].n + " en los núcleos iluminados");
+      }
+      if (encuentro.activo && !encuentro.resuelto) {
+        encuentro.guardiaEn -= dt;
+        if (encuentro.guardiaEn <= 0 && !obs.some(o => o.guardiaEncuentro && !o.dead)) {
+          guardiaEncuentro(); encuentro.guardiaEn = 6;
+        }
+      }
+      if (encuentro.resuelto && encuentro.x + 100 < px) encuentro = null;
+    }
+    margenSalto = Math.max(0, margenSalto - dt);
     const hueco = obs.some(o => o.t === "hueco" && !o.lava && px + 8 > o.x - (V + o.vx) * dt && px + PW - 8 < o.x - (V + o.vx) * dt + o.w);
+    const apoyo = encuentro && encuentro.activo && !encuentro.resuelto && agacha && sp > 0 && enS && plataformaDeApoyo();
+    if (apoyo) { py = apoyo.y - PH + 4; vy = 0; enS = false; saltos = 0; margenSalto = 0; sp = 0; }
+    const estabaEnSuelo = enS;
     if (sp > 0 && (enS || saltos < 2)) {          // salto normal, o doble salto si ya estás en el aire
-      const doble = !enS;
-      vy = (doble ? -560 : -620) * (poderTiempo > 0 && poderJefe === 3 ? 1.15 : 1); saltos = doble ? 2 : 1; enS = false; sp = 0;
+      const doble = !enS && !(margenSalto > 0 && saltos === 0);
+      vy = (doble ? -IMPULSO_DOBLE : -620) * (poderTiempo > 0 && poderJefe === 3 ? 1.15 : 1); saltos = doble ? 2 : 1; enS = false; sp = 0;
+      margenSalto = 0;
       if (tutorial < 0) S.jumps++;
       if (doble) chispas(px + PW / 2, py + PH, "#80deea");
       son(doble ? "doble" : "salto");
@@ -653,10 +747,18 @@ function getWeaponUsage() {
       if (pl.alta) { if (Number.isInteger(pl.indiceAlta)) plataformasVisitadas.add(pl.indiceAlta); logro("alta"); }
     }          // aterriza sobre una plataforma
     else if (!hueco && py >= SUELO - PH && vy >= 0) { py = SUELO - PH; vy = 0; enS = true; saltos = 0; } else enS = false;
+    if (enS) margenSalto = 0;
+    else if (estabaEnSuelo && saltos === 0) margenSalto = 0.1;
     if (py > SUELO + 90) {                      // cayó por un hueco: pierde vida y vuelve al suelo
       obs = obs.filter(o => !(o.t === "hueco" && px + PW > o.x && px < o.x + o.w));
       py = SUELO - PH; vy = 0; golpe();
       if (modo !== "jugando") return;
+    }
+    if (encuentro && encuentro.activo && !encuentro.resuelto && !arma && !armaGuardada) {
+      let recarga = armas.find(a => a.recargaEncuentro);
+      if (!recarga) { recarga = { x: 160, y: SUELO - 22, recargaEncuentro: true }; armas.push(recarga); }
+      if (pl) { recarga.x = px + PW / 2; recarga.y = pl.y - 22; recarga.sobrePlataforma = true; }
+      else if (recarga.sobrePlataforma) { recarga.x = 160; recarga.y = SUELO - 22; recarga.sobrePlataforma = false; }
     }
     const disparoActivo = disp || disparoPendiente;
     if (disparoActivo && cd <= 0 && bal.length < 16) {
@@ -696,7 +798,10 @@ function getWeaponUsage() {
       }
     }
 
-    if (!jefe && !bandera && dist >= prox && dist < meta - 250) {
+    if (!supervivencia && !encuentroHecho && miniHecho && !jefe && !bandera &&
+        dist >= meta * 0.78 && obs.every(o => o.dead || o.x + o.w <= W + 180 - separacionSegura())) crearEncuentro();
+
+    if (!jefe && !bandera && (!encuentro || encuentro.resuelto) && dist >= prox && dist < meta - 250) {
       let distanciaPareja = 0;
       if (dist >= forkHasta) {
         const dificultadTramo = siguienteTramo();
@@ -719,21 +824,31 @@ function getWeaponUsage() {
         prox = dist + vel * cfg.g * 1.4;
       }
     }
-    if (dist >= proxPoder && (jefe || dist < meta - 250)) {          // objeto mágico flotando en el aire
+    if ((!encuentro || encuentro.resuelto) && dist >= proxPoder && (jefe || dist < meta - 250)) {          // objeto mágico flotando en el aire
       poderes.push({ x: W + 40, y: SUELO - 75 - Math.random() * 40, t: Math.random() * 4 | 0 });
       proxPoder = dist + vel * (14 + Math.random() * 8);
     }
-    if (dist >= proxArma && (jefe || dist < meta - 350) && !obs.some(o => o.x > W - 90)) {   // aparece un arma en el suelo
+    if ((!encuentro || encuentro.resuelto) && dist >= proxArma && (jefe || dist < meta - 350) && !obs.some(o => o.x > W - 90)) {   // aparece un arma en el suelo
       armas.push({ x: W + 40, y: SUELO - 22 });
       proxArma = dist + vel * (10 + Math.random() * 6);
     }
     if (!jefe && !bandera && !miniHecho && dist >= meta * 0.5) { miniHecho = true; jefe = nuevoJefe(true); expresion = "sorpresa"; tiempoExpresion = 1.5; toast("🗣️ " + jefe.nom + ": “" + DLG_VIGIA[nivel - 1] + "”"); }
-    if (!jefe && !bandera && dist >= meta) { jefe = nuevoJefe(); expresion = "sorpresa"; tiempoExpresion = 1.5; toast("🗣️ " + jefe.nom + ": “" + DLG[nivel - 1] + "”"); }
+    // La cámara se detiene con el jefe; espera los últimos orbes mientras aún sea posible recogerlos todos.
+    if (!jefe && !bandera && encuentroHecho && (!encuentro || encuentro.resuelto) && dist >= meta && (mon.length === 0 || orbesRecogidos < monSp - mon.length)) {
+      jefe = nuevoJefe(); formaSolar = monSp > 0 && orbesRecogidos === monSp;
+      if (formaSolar) inicioFormaSolar = tt;
+      expresion = "sorpresa"; tiempoExpresion = 1.5;
+      toast("🗣️ " + jefe.nom + ": “" + DLG[nivel - 1] + "”" + (formaSolar ? " ☀️ ¡Forma solar activada!" : ""));
+    }
 
     bal.forEach(b => {
       if (b.hom) {                              // teledirigido: se acerca al enemigo más cercano
         let t = null, bd = 1e9;
         for (const o of obs) if (o.hp <= 50 && o.x > b.x && o.x - b.x < bd) { bd = o.x - b.x; t = o; }
+        if (encuentro && encuentro.activo && !encuentro.resuelto) encuentro.puntos.forEach((p, i) => {
+          const q = posicionPunto(p, i);
+          if (p.hp > 0 && puntoAbierto(i) && q.x > b.x && q.x - b.x < bd) { bd = q.x - b.x; t = q; }
+        });
         if (jefe && jefe.x > b.x && jefe.x - b.x < bd) t = jefe;
         if (t) b.vy = Math.max(-260, Math.min(260, ((t === jefe ? puntoDebil(jefe).cy : t.y + t.h / 2) - b.y) * 4));
       }
@@ -775,7 +890,7 @@ function getWeaponUsage() {
       });
       toast("🔀 Ruta alta: más orbes y drones · Ruta baja: menos riesgo");
     }
-    if (cfg.plat && !jefe && !bandera && dist >= proxPl && dist < meta - 200) {      // plataformas flotantes con orbes encima
+    if (cfg.plat && !jefe && !bandera && (!encuentro || encuentro.resuelto) && dist >= proxPl && dist < meta - 200) {      // plataformas flotantes con orbes encima
       const w = 90 + Math.random() * 60, y = SUELO - 70 - Math.random() * 50;
       plats.push({ x: W + 40, y, w }); mon.push({ x: W + 40 + w / 2, y: y - 22 }); monSp++;
       proxPl = dist + vel * (2.2 + Math.random() * 1.8);
@@ -787,10 +902,27 @@ function getWeaponUsage() {
     }); balE = balE.filter(b => b.x > -20 && b.y < H + 20);
     obs.forEach(o => {
       o.xAnterior = o.x; o.yAnterior = o.y;
+      if (o.guardiaEncuentro && o.t !== "torreta") {
+        o.ritmo += dt;
+        o.vx = Math.floor(o.ritmo) % 2 ? 100 : 30;
+      }
       o.x -= (V + o.vx) * dt;
-      if (o.t === "dron") {                     // vuelo ondulante; algunos se lanzan en picada
-        o.y += Math.sin(tt * (o.fr || 3) + o.ph) * (o.amp || 40) * dt;
-        if (o.pica && o.x < px + 320) o.y = Math.min(SUELO - 40, o.y + 170 * dt);
+      if (o.t === "dron") {
+        const amplitud = Math.max(16, Math.min(28, (o.amp || 40) * 0.55));
+        if (o.faseVuelo === undefined) {
+          o.faseVuelo = o.ph || 0;
+          o.baseVuelo = o.y - amplitud * Math.sin(o.faseVuelo);
+        }
+        const faseAnterior = o.faseVuelo;
+        o.faseVuelo += (o.fr || 3) * dt;
+        o.x += 10 * (Math.sin(o.faseVuelo * 0.65) - Math.sin(faseAnterior * 0.65));
+        const altura = Math.max(12, Math.min(SUELO - o.h - 8, o.baseVuelo + amplitud * Math.sin(o.faseVuelo)));
+        if (o.pica && o.tPicado === undefined && o.x < px + 380) o.tPicado = 0;
+        if (o.tPicado !== undefined) o.tPicado = Math.min(1.6, o.tPicado + dt);
+        const t = o.tPicado || 0;
+        const avance = t < 0.45 ? 0 : t < 1 ? (t - 0.45) / 0.55 : t < 1.6 ? (1.6 - t) / 0.6 : 0;
+        const picado = avance * avance * (3 - 2 * avance);
+        o.y = altura + Math.min(65, SUELO - o.h - 8 - altura) * picado;
       }
       if (o.hop) {                              // algunos bichos saltan en momentos al azar
         o.t2 -= dt;
@@ -798,9 +930,16 @@ function getWeaponUsage() {
         o.vy2 += 1500 * dt; o.y += o.vy2 * dt;
         if (o.y >= o.base) { o.y = o.base; o.vy2 = 0; }
       }
-      if (o.t === "torreta") { o.cd -= dt; if (o.cd <= 0 && o.x < W - 30 && o.x > 160) { balE.push({ x: o.x, y: o.y + 10, vx: -(240 + Math.random() * 130) });
-          if (Math.random() < 0.3) balE.push({ x: o.x + 40, y: o.y + 10, vx: -(240 + Math.random() * 130) });
-          o.cd = 1 + Math.random() * 1.4; } }
+      if (o.t === "torreta") { o.cd -= dt; if (o.cd <= 0 && o.x < W - 30 && o.x > 160) {
+          if (o.guardiaEncuentro) {
+            balE.push({ x: o.x, y: SUELO - (o.disparosGuardia++ % 2 ? 55 : 18), vx: -260 });
+            o.cd = 1.8;
+          } else {
+            balE.push({ x: o.x, y: o.y + 10, vx: -(240 + Math.random() * 130) });
+            if (Math.random() < 0.3) balE.push({ x: o.x + 40, y: o.y + 10, vx: -(240 + Math.random() * 130) });
+            o.cd = 1 + Math.random() * 1.4;
+          }
+        } }
     });
     obs = obs.filter(o => o.x > -130);
     mon.forEach(m => {
@@ -847,6 +986,17 @@ function getWeaponUsage() {
           chispas(b.x, b.y, "#91a4b8");
         }
       }
+      if (b.especial && !b.dead && encuentro && encuentro.activo && !encuentro.resuelto) {
+        encuentro.puntos.forEach((p, i) => {
+          if (p.hp <= 0 || b.dead || (b.hit && b.hit.has(p))) return;
+          const q = posicionPunto(p, i);
+          if (!rc(b.x - bw / 2, b.y - bh / 2, bw, bh, q.x, q.y, q.w, q.h)) return;
+          if (!puntoAbierto(i)) { if (!b.per) b.dead = 1; return; }
+          chispas(b.x, b.y, encuentro.color);
+          if (b.per) b.hit.add(p); else b.dead = 1;
+          if (b.coh) explotar(b.x, b.y); else danarPunto(p, b.dm);
+        });
+      }
     }
     if (modo !== "jugando") return;
     bal = bal.filter(b => !b.dead); obs = obs.filter(o => !o.dead);
@@ -866,7 +1016,7 @@ function getWeaponUsage() {
       }
       if (pisado) {
         matar(pisado); obs = obs.filter(o => !o.dead);
-        py = pisado.y - PH; vy = -420; enS = false; saltos = 1;
+        py = pisado.y - PH; vy = -420; enS = false; saltos = 1; margenSalto = 0;
       }
     }
 
@@ -897,7 +1047,7 @@ function getWeaponUsage() {
     });
     armas = armas.filter(a => {                 // recoger un arma del suelo
       if (rc(...P, a.x - 14, a.y - 14, 28, 28)) {
-        arma = ARMAS[nivel - 1]; mun = Math.round(arma.mun * (1 + 0.25 * S.mej[1])); son("moneda"); chispas(a.x, a.y, "#fff176");
+        arma = ARMAS[nivel - 1]; armaGuardada = null; mun = Math.round(arma.mun * (1 + 0.25 * S.mej[1])); actualizarBotonArma(); son("moneda"); chispas(a.x, a.y, "#fff176");
         toast(arma.ic + " " + arma.n + ": " + mun + " disparos");
         if (!S.armas.includes(nivel)) {
           S.armas.push(nivel);
@@ -912,6 +1062,38 @@ function getWeaponUsage() {
   }
 
   // ---------- 6. DIBUJO ----------
+  function rectRedondeado(x, y, w, h, radio) {
+    const r = Math.min(radio, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function sombraObjeto(x, y, ancho) {
+    let superficie = SUELO, izquierda = -Infinity, derecha = Infinity;
+    for (const o of obs) {
+      if (o.t !== "hueco") continue;
+      if (x >= o.x && x <= o.x + o.w) superficie = null;
+      else if (o.x > x) derecha = Math.min(derecha, o.x);
+      else izquierda = Math.max(izquierda, o.x + o.w);
+    }
+    for (const q of plats) {
+      if (x >= q.x && x <= q.x + q.w && q.y >= y && (superficie === null || q.y < superficie)) {
+        superficie = q.y; izquierda = q.x; derecha = q.x + q.w;
+      }
+    }
+    if (superficie === null || superficie < y || superficie - y > 120) return;
+    const cercania = 1 - (superficie - y) / 120;
+    const radio = ancho * (0.55 + cercania * 0.45);
+    const inicio = Math.max(x - radio, izquierda), fin = Math.min(x + radio, derecha);
+    if (fin <= inicio) return;
+    ctx.save(); ctx.fillStyle = `rgba(4,12,24,${0.1 + cercania * 0.22})`;
+    ctx.beginPath(); ctx.ellipse((inicio + fin) / 2, superficie + 1, (fin - inicio) / 2, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   function colinas(f, base, amp, col) {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
     for (let x = 0; x <= W; x += 16) ctx.lineTo(x, base + Math.sin((x + dist * f) / 70) * amp * 0.5 + Math.sin((x + dist * f) / 31) * amp * 0.25);
@@ -922,6 +1104,9 @@ function getWeaponUsage() {
     piso.addColorStop(0, "#1a2e45"); piso.addColorStop(0.35, "#101827"); piso.addColorStop(1, "#080c18");
     ctx.fillStyle = piso; ctx.fillRect(a, SUELO, b - a, H - SUELO);
     ctx.fillStyle = "#26384d"; ctx.fillRect(a, SUELO + 4, b - a, 9);
+    const reflejo = ctx.createLinearGradient(0, SUELO, 0, SUELO + 18);
+    reflejo.addColorStop(0, "rgba(133,250,255,.22)"); reflejo.addColorStop(1, "rgba(133,250,255,0)");
+    ctx.fillStyle = reflejo; ctx.fillRect(a, SUELO, b - a, 18);
     ctx.fillStyle = "#42e8ef"; ctx.fillRect(a, SUELO, b - a, 3);
     ctx.fillStyle = "rgba(133,250,255,.28)"; ctx.fillRect(a, SUELO + 3, b - a, 3);
     ctx.fillStyle = "rgba(255,73,186,.32)"; ctx.fillRect(a, SUELO + 14, b - a, 2);
@@ -943,8 +1128,9 @@ function getWeaponUsage() {
     ctx.globalAlpha = 1;
     for (let i = 0; i < 6; i++) {               // nubes lejanas que se deslizan
       const cx = ((hr(i + 300) * 900 - dist * (0.05 + i * 0.01)) % 900 + 900) % 900 - 130, cy = 40 + hr(i + 7) * (SUELO - 170);
-      ctx.fillStyle = "rgba(255,255,255,.16)";
+      ctx.fillStyle = "rgba(191,205,245,.08)";
       [[0, 0, 46, 14], [30, -8, 34, 14], [-30, 4, 30, 10]].forEach(([a, b, rx, ry]) => { ctx.beginPath(); ctx.ellipse(cx + a, cy + b, rx, ry, 0, 0, 7); ctx.fill(); });
+      ctx.fillStyle = "rgba(255,223,248,.07)"; ctx.beginPath(); ctx.ellipse(cx + 5, cy - 4, 52, 6, 0, 0, 7); ctx.fill();
     }
     const zx = W + 200 - ((tt * 16 + dist * 0.03) % 1100);   // dirigible lejano
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(zx, 70, 38, 12, 0, 0, 7); ctx.fill(); ctx.fillRect(zx - 8, 80, 16, 6);
@@ -1117,10 +1303,12 @@ function getWeaponUsage() {
     aura.addColorStop(1, "rgba(255,30,90,0)");
     ctx.fillStyle = aura; ctx.fillRect(-22, -22, 144, 144);
     const metal = ctx.createLinearGradient(0, 0, 100, 100);
-    metal.addColorStop(0, j.col); metal.addColorStop(0.55, "#283143"); metal.addColorStop(1, "#080d19");
+    metal.addColorStop(0, j.col); metal.addColorStop(0.3, "#56697b"); metal.addColorStop(0.55, "#283143"); metal.addColorStop(1, "#080d19");
     ctx.fillStyle = metal; ctx.strokeStyle = aviso ? "#ffd066" : j.fase === 2 ? "#ff5a78" : "#91a4b8"; ctx.lineWidth = aviso ? 5 : 3;
     ctx.beginPath(); arte.puntos.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(231,249,255,.26)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(27, 31); ctx.quadraticCurveTo(50, 20, 73, 31); ctx.stroke();
     ctx.strokeStyle = "rgba(224,248,255,.3)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(25, 84); ctx.lineTo(32, 90); ctx.lineTo(68, 90); ctx.lineTo(75, 84); ctx.stroke();
     ctx.fillStyle = j.fase === 2 ? "#ff7b99" : arte.luz;
@@ -1157,7 +1345,9 @@ function getWeaponUsage() {
 
     const [ex, ey] = arte.ojo, radio = nivel === 9 ? 16 : 10;
     ctx.fillStyle = "#090b16"; ctx.beginPath(); ctx.ellipse(ex, ey, radio + 5, radio + 2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = aviso ? "#ffe083" : arte.luz; ctx.shadowColor = arte.luz; ctx.shadowBlur = 12;
+    const brilloOjo = ctx.createRadialGradient(ex - 3, ey - 4, 1, ex, ey, radio);
+    brilloOjo.addColorStop(0, "#fff8d8"); brilloOjo.addColorStop(0.35, aviso ? "#ffe083" : arte.luz); brilloOjo.addColorStop(1, arte.luz);
+    ctx.fillStyle = brilloOjo; ctx.shadowColor = arte.luz; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.arc(ex, ey, radio, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = "#160817"; ctx.fillRect(ex - 3 + Math.sin(tt * 1.2) * 2, ey - radio + 3, 5, radio * 2 - 6);
     ctx.fillStyle = "#fff4df"; ctx.fillRect(ex - 5, ey - 5, 3, 3);
@@ -1173,13 +1363,15 @@ function getWeaponUsage() {
     ctx.save();
     if (vertical) { ctx.translate(-22, -SUELO * 0.1); ctx.scale(1.1, 1.1); }
     const h = cfg.h, g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, `hsl(${h},58%,8%)`); g.addColorStop(0.55, `hsl(${h},55%,19%)`); g.addColorStop(1, `hsl(${(h + 30) % 360},75%,32%)`);
+    g.addColorStop(0, `hsl(${h},48%,9%)`); g.addColorStop(0.55, `hsl(${h},48%,21%)`); g.addColorStop(1, `hsl(${(h + 30) % 360},65%,34%)`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const lunaX = vertical ? 450 : 520, lunaY = vertical ? SUELO / 11 + 65 : 58;
     const halo = ctx.createRadialGradient(lunaX, lunaY, 5, lunaX, lunaY, 75);
     halo.addColorStop(0, "rgba(255,196,244,.6)"); halo.addColorStop(1, "rgba(255,80,200,0)");
     ctx.fillStyle = halo; ctx.fillRect(lunaX - 75, vertical ? lunaY - 75 : 0, 150, vertical ? 150 : 140);
-    ctx.fillStyle = "#ffb8e4"; ctx.beginPath(); ctx.arc(lunaX, lunaY, 23, 0, 7); ctx.fill();
+    const luna = ctx.createRadialGradient(lunaX - 8, lunaY - 9, 2, lunaX, lunaY, 26);
+    luna.addColorStop(0, "#fff4ec"); luna.addColorStop(0.55, "#ffd2ea"); luna.addColorStop(1, "#cf8bc9");
+    ctx.fillStyle = luna; ctx.beginPath(); ctx.arc(lunaX, lunaY, 23, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,245,254,.48)"; ctx.fillRect(lunaX - 10, lunaY - 15, 8, 2); ctx.fillRect(lunaX - 15, lunaY - 11, 5, 2);
     ctx.fillStyle = "rgba(117,37,105,.18)"; ctx.fillRect(lunaX + 5, lunaY - 9, 6, 3); ctx.fillRect(lunaX - 12, lunaY - 1, 5, 3);
     ctx.fillStyle = "rgba(62,19,68,.4)"; for (let i = 0; i < 3; i++) ctx.fillRect(lunaX - 22, lunaY + 4 + i * 6, 44, 2);
@@ -1227,37 +1419,63 @@ function getWeaponUsage() {
       if (o.t === "pico") {
         ctx.fillStyle = "#202c40"; ctx.strokeStyle = "#ff5bbb"; ctx.lineWidth = 2;
         for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * 14, 24); ctx.lineTo(i * 14 + 7, 0); ctx.lineTo(i * 14 + 14, 24); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.strokeStyle = "rgba(255,215,240,.7)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(7, 4); ctx.lineTo(3, 18); ctx.moveTo(21, 4); ctx.lineTo(17, 18); ctx.stroke();
       } else if (o.t === "bicho") {
-        ctx.fillStyle = "#29334b"; ctx.beginPath(); ctx.arc(14, 22, 14, Math.PI, 0); ctx.fill();
+        const caparazon = ctx.createLinearGradient(0, 7, 0, 22);
+        caparazon.addColorStop(0, "#65778c"); caparazon.addColorStop(0.5, "#35455c"); caparazon.addColorStop(1, "#1a273b");
+        ctx.fillStyle = caparazon; ctx.beginPath(); ctx.arc(14, 22, 14, Math.PI, 0); ctx.fill();
         ctx.strokeStyle = o.hop ? "#ffcf63" : "#ff648d"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = "rgba(225,248,255,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(14, 22, 10, Math.PI * 1.15, Math.PI * 1.55); ctx.stroke();
         ctx.fillStyle = "#ff648d"; ctx.fillRect(7, 12, 5, 4); ctx.fillRect(17, 12, 5, 4);
         ctx.fillStyle = "#8a9db3"; ctx.fillRect(7, 6, 4, 2); ctx.fillRect(17, 6, 4, 2);
         ctx.fillStyle = "#ffb5cb"; ctx.fillRect(8, 12, 2, 1); ctx.fillRect(18, 12, 2, 1);
         ctx.fillStyle = "#19263a"; const paso = Math.sin(tt * 12 + o.ph) > 0 ? 2 : 0;
         ctx.fillRect(3, 20, 6, 2 + paso); ctx.fillRect(19, 20, 6, 4 - paso);
       } else if (o.t === "dron") {
-        ctx.fillStyle = "#34455a"; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill();
-        ctx.strokeStyle = "#5cf2ff"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#ff4f91"; ctx.fillRect(13, 10, 8, 4);
+        const casco = ctx.createLinearGradient(0, 4, 0, 20);
+        casco.addColorStop(0, "#91afc0"); casco.addColorStop(0.45, "#47677c"); casco.addColorStop(1, "#1c2b43");
+        ctx.fillStyle = casco; ctx.beginPath(); ctx.ellipse(17, 12, 17, 8, 0, 0, 7); ctx.fill();
+        const preparandoPicado = o.tPicado !== undefined && o.tPicado < 0.45;
+        ctx.strokeStyle = preparandoPicado ? "#ff8fc9" : "#5cf2ff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = preparandoPicado && Math.sin(tt * 24) > 0 ? "#fff0fa" : "#ff4f91"; ctx.fillRect(13, 10, 8, 4);
         ctx.fillStyle = "#d9ffff"; ctx.fillRect(15, 10, 3, 2);
-        const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "#b9faff"; ctx.fillRect(17 - 12 * a, 0, 24 * a + 4, 2);
+        const a = Math.abs(Math.sin(tt * 30)); ctx.fillStyle = "rgba(185,250,255,.7)"; ctx.beginPath(); ctx.ellipse(17, 1, 3 + 12 * a, 2, 0, 0, 7); ctx.fill();
         ctx.fillStyle = "rgba(92,242,255,.35)"; ctx.fillRect(4, 8, 26, 2);
         ctx.fillStyle = "#ffabc9"; ctx.fillRect(5, 15, 3, 2); ctx.fillRect(26, 15, 3, 2);
+        ctx.strokeStyle = "rgba(151,244,255,.5)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(6, 21); ctx.lineTo(4, 23 + Math.sin(tt * 15 + (o.ph || 0)) * 2);
+        ctx.moveTo(28, 21); ctx.lineTo(30, 23 + Math.sin(tt * 15 + (o.ph || 0)) * 2); ctx.stroke();
       } else if (o.t === "caja") {
-        ctx.fillStyle = "#293142"; ctx.fillRect(0, 0, 30, 44); ctx.strokeStyle = "#ffbd50"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 28, 42);
-        ctx.beginPath(); ctx.moveTo(3, 5); ctx.lineTo(27, 39); ctx.moveTo(27, 5); ctx.lineTo(3, 39); ctx.stroke();
-        ctx.fillStyle = "#ffdf89"; ctx.fillRect(4, 3, 3, 3); ctx.fillRect(23, 38, 3, 3);
+        ctx.beginPath(); ctx.moveTo(7, 1); ctx.lineTo(23, 1); ctx.lineTo(29, 7); ctx.lineTo(29, 37);
+        ctx.lineTo(23, 43); ctx.lineTo(7, 43); ctx.lineTo(1, 37); ctx.lineTo(1, 7); ctx.closePath();
+        ctx.fillStyle = "#27374a"; ctx.fill(); ctx.strokeStyle = "#101725"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = o.hp < 2 ? "#ff8c63" : "#ffca62"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#53657a"; ctx.fillRect(4, 9, 3, 26); ctx.fillRect(23, 9, 3, 26);
+        ctx.fillStyle = "#111d2e"; ctx.beginPath(); ctx.arc(15, 20, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ffca62"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = o.hp < 2 ? "#ff956d" : "#ffe39b"; ctx.beginPath(); ctx.arc(15, 20, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffe39b"; ctx.fillRect(8, 33, 5, 3);
+        ctx.fillStyle = o.hp < 2 ? "#6a3541" : "#ffe39b"; ctx.fillRect(17, 33, 5, 3);
       } else if (o.t === "torreta") {
-        ctx.fillStyle = "#35445b"; ctx.fillRect(0, 14, 28, 16); ctx.fillRect(-10, 8, 16, 6);
-        ctx.strokeStyle = "#ff5c9d"; ctx.lineWidth = 2; ctx.strokeRect(1, 15, 26, 14);
+        const metal = ctx.createLinearGradient(0, 14, 0, 30);
+        metal.addColorStop(0, "#7892a2"); metal.addColorStop(0.45, "#3d5269"); metal.addColorStop(1, "#202b40");
+        ctx.fillStyle = metal; rectRedondeado(0, 14, 28, 16, 4); ctx.fill();
+        ctx.fillStyle = "#536a7c"; rectRedondeado(-10, 8, 16, 7, 3); ctx.fill();
+        ctx.strokeStyle = "#ff5c9d"; ctx.lineWidth = 2; rectRedondeado(1, 15, 26, 14, 3); ctx.stroke();
         ctx.fillStyle = "#ff5c9d"; ctx.fillRect(10, 18, 8, 4);
         ctx.fillStyle = o.cd < 0.35 ? "#fff3a0" : "#b5dce7"; ctx.fillRect(12, 18, 3, 2);
         ctx.fillStyle = "#1a293b"; ctx.fillRect(4, 25, 20, 2);
       } else if (o.t === "barrera") {
-        ctx.fillStyle = "#222f42"; ctx.fillRect(0, 0, o.w, o.h);
-        ctx.strokeStyle = "#4af0f3"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, o.w - 2, o.h - 2);
+        const metal = ctx.createLinearGradient(0, 0, 0, o.h);
+        metal.addColorStop(0, "#536a7b"); metal.addColorStop(0.35, "#304459"); metal.addColorStop(1, "#192638");
+        ctx.fillStyle = metal; rectRedondeado(0, 0, o.w, o.h, 5); ctx.fill();
+        ctx.strokeStyle = "#4af0f3"; ctx.lineWidth = 2; rectRedondeado(1, 1, o.w - 2, o.h - 2, 4); ctx.stroke();
         ctx.strokeStyle = "#ffce62"; ctx.beginPath(); ctx.moveTo(5, 25); ctx.lineTo(17, 7); ctx.moveTo(18, 25); ctx.lineTo(30, 7); ctx.stroke();
       } else if (o.t === "mina") {
-        ctx.fillStyle = "#283247"; ctx.beginPath(); ctx.ellipse(15, 15, 15, 7, 0, Math.PI, 0); ctx.lineTo(30, 22); ctx.lineTo(0, 22); ctx.fill();
+        const metal = ctx.createLinearGradient(0, 8, 0, 22);
+        metal.addColorStop(0, "#7b8998"); metal.addColorStop(0.5, "#3a485e"); metal.addColorStop(1, "#1b2638");
+        ctx.fillStyle = metal; ctx.beginPath(); ctx.ellipse(15, 15, 15, 7, 0, Math.PI, 0); ctx.lineTo(30, 22); ctx.lineTo(0, 22); ctx.fill();
         ctx.strokeStyle = "#ffad49"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = Math.sin(tt * 8) > 0 ? "#fff0a5" : "#ff4e8d"; ctx.fillRect(10, 12, 10, 4);
       } else if (o.t === "laser") {
         ctx.fillStyle = "#41516a"; ctx.fillRect(0, -5, 5, 22); ctx.fillRect(o.w - 5, -5, 5, 22);
@@ -1290,7 +1508,26 @@ function getWeaponUsage() {
       ctx.fillStyle = q.alta ? "#9b4810" : "#09616e"; ctx.fillRect(q.x, q.y, q.w, 9);
       ctx.fillStyle = q.alta ? "#ffe36f" : "#83f7ff"; ctx.fillRect(q.x, q.y, q.w, 4);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(q.x, q.y, q.w, 1);
+      ctx.fillStyle = q.alta ? "rgba(255,204,117,.5)" : "rgba(142,241,255,.45)";
+      for (let i = 12; i < q.w - 8; i += 28) ctx.fillRect(q.x + i, q.y + 6, 9, 1);
     });
+    if (encuentro && !encuentro.resuelto) {
+      ctx.fillStyle = "rgba(98,220,245,.13)"; ctx.fillRect(encuentro.x - 12, 0, 100, SUELO);
+      ctx.fillStyle = "#162333"; ctx.fillRect(encuentro.x - 8, SUELO - 135, 8, 135);
+      ctx.fillStyle = encuentro.color; ctx.fillRect(encuentro.x - 8, SUELO - 135, 3, 135);
+      encuentro.puntos.forEach((p, i) => {
+        const q = posicionPunto(p, i), abierto = encuentro.activo && puntoAbierto(i);
+        ctx.fillStyle = p.hp <= 0 ? "#33434b" : abierto ? encuentro.color : "#53616c";
+        rectRedondeado(q.x, q.y, q.w, q.h, 8); ctx.fill();
+        ctx.strokeStyle = abierto && p.hp > 0 ? "#ffffff" : "#8495a0"; ctx.lineWidth = 2;
+        ctx.stroke();
+        if (p.hp > 0) {
+          ctx.fillStyle = abierto ? "#ffffff" : "#273640"; ctx.beginPath(); ctx.arc(q.x + 13, q.y + 13, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = abierto ? "rgba(255,255,255,.6)" : "#899aa3"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(q.x + 13, q.y + 13, 9, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+    }
     if (cartel) {                               // cartel de la bifurcación
       const fx = cartel.x;
       ctx.fillStyle = "#6d4c41"; ctx.fillRect(fx + 18, SUELO - 60, 5, 60); ctx.fillStyle = "#a1887f";
@@ -1299,26 +1536,85 @@ function getWeaponUsage() {
       ctx.fillText("⬆ ALTA", fx + 22, SUELO - 58); ctx.fillText("⬇ BAJA", fx + 22, SUELO - 38);
     }
     poderes.forEach(a => {
-      const by = a.y + Math.sin(tt * 4 + a.x) * 4;
-      ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.arc(a.x, by, 15, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(PODER[a.t].ic, a.x, by + 1);
+      const fase = (a.x + dist) * 0.05, by = a.y + Math.sin(tt * 4 + fase) * 2;
+      sombraObjeto(a.x, by + 13, 10);
+      ctx.save(); ctx.translate(a.x, by); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.rotate(Math.sin(tt * 2 + fase) * 0.05);
+      if (a.t === 0) {
+        ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(11, -9); ctx.lineTo(10, 2);
+        ctx.quadraticCurveTo(8, 9, 0, 13); ctx.quadraticCurveTo(-8, 9, -10, 2);
+        ctx.lineTo(-11, -9); ctx.closePath();
+        const metal = ctx.createLinearGradient(-10, -12, 10, 12);
+        metal.addColorStop(0, "#83d1dc"); metal.addColorStop(0.5, "#378fa2"); metal.addColorStop(1, "#24516a");
+        ctx.fillStyle = metal; ctx.strokeStyle = "#102a3c"; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#b6faff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-7, -7);
+        ctx.lineTo(0, -10); ctx.lineTo(7, -7); ctx.lineTo(6, 1); ctx.quadraticCurveTo(5, 6, 0, 9); ctx.stroke();
+      } else if (a.t === 1) {
+        ctx.strokeStyle = "#192b40"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-8, 3);
+        ctx.quadraticCurveTo(-8, 12, 0, 12); ctx.quadraticCurveTo(8, 12, 8, 3); ctx.lineTo(8, -9); ctx.stroke();
+        ctx.strokeStyle = "#e76492"; ctx.lineWidth = 5; ctx.stroke();
+        ctx.strokeStyle = "#b6faff"; ctx.lineWidth = 5; ctx.beginPath();
+        ctx.moveTo(-8, -9); ctx.lineTo(-8, -4); ctx.moveTo(8, -9); ctx.lineTo(8, -4); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(-6, 2); ctx.quadraticCurveTo(-6, 9, 0, 9); ctx.stroke();
+      } else if (a.t === 2) {
+        ctx.beginPath(); ctx.moveTo(-9, -11); ctx.lineTo(9, -11); ctx.lineTo(7, -6);
+        ctx.lineTo(2, 0); ctx.lineTo(7, 6); ctx.lineTo(9, 11); ctx.lineTo(-9, 11);
+        ctx.lineTo(-7, 6); ctx.lineTo(-2, 0); ctx.lineTo(-7, -6); ctx.closePath();
+        const cristal = ctx.createLinearGradient(-9, -11, 9, 11);
+        cristal.addColorStop(0, "#dcd5f5"); cristal.addColorStop(0.45, "#9c87c8"); cristal.addColorStop(1, "#645d8d");
+        ctx.fillStyle = cristal; ctx.strokeStyle = "#202c44"; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffe6a1"; ctx.beginPath(); ctx.moveTo(-5, 7); ctx.lineTo(5, 7); ctx.lineTo(0, 2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#e3d8ff"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(-8, -12); ctx.lineTo(8, -12); ctx.moveTo(-8, 12); ctx.lineTo(8, 12); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const angulo = -Math.PI / 2 + i * Math.PI / 5, radio = i % 2 ? 6 : 13;
+          if (i) ctx.lineTo(Math.cos(angulo) * radio, Math.sin(angulo) * radio);
+          else ctx.moveTo(Math.cos(angulo) * radio, Math.sin(angulo) * radio);
+        }
+        const brillo = ctx.createLinearGradient(-8, -10, 8, 10);
+        brillo.addColorStop(0, "#fff0a7"); brillo.addColorStop(0.55, "#ffd568"); brillo.addColorStop(1, "#cf9145");
+        ctx.closePath(); ctx.fillStyle = brillo; ctx.strokeStyle = "#694829"; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#fff5c3"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(-5, -2); ctx.lineTo(0, -7); ctx.lineTo(3, -2); ctx.stroke();
+      }
+      ctx.restore();
     });
     armas.forEach(a => {
-      const by = a.y - 12 + Math.sin(tt * 5 + a.x) * 3;
-      ctx.fillStyle = "#263238"; ctx.fillRect(a.x - 14, by, 28, 24);
-      ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 2; ctx.strokeRect(a.x - 14, by, 28, 24);
-      ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ARMAS[nivel - 1].ic, a.x, by + 13);
+      const fase = (a.x + dist) * 0.05, by = a.y + Math.sin(tt * 5 + fase) * 2;
+      sombraObjeto(a.x, by + 12, 11);
+      ctx.save(); ctx.translate(a.x, by); ctx.lineJoin = "round";
+      ctx.rotate(Math.sin(tt * 2 + fase) * 0.04);
+      ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(5, -8); ctx.lineTo(8, -5); ctx.lineTo(13, -5);
+      ctx.lineTo(13, 3); ctx.lineTo(7, 3); ctx.lineTo(5, 6); ctx.lineTo(0, 6);
+      ctx.lineTo(-2, 12); ctx.lineTo(-8, 12); ctx.lineTo(-7, 5); ctx.lineTo(-12, 3); ctx.closePath();
+      const metal = ctx.createLinearGradient(0, -8, 0, 12);
+      metal.addColorStop(0, "#a0c2cf"); metal.addColorStop(0.5, "#4c6a7c"); metal.addColorStop(1, "#26384d");
+      ctx.fillStyle = metal; ctx.strokeStyle = "#101d30"; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ENCUENTROS[nivel - 1].color; rectRedondeado(-8, -5, 11, 6, 2); ctx.fill();
+      ctx.fillStyle = "#ffe28a"; ctx.fillRect(10, -3, 3, 4);
+      ctx.strokeStyle = "rgba(237,255,255,.8)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(3, -7); ctx.stroke();
+      ctx.restore();
+      if (a.recargaEncuentro) {
+        ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("RECARGA", a.x, by - 19);
+      }
     });
     mon.forEach(m => {
-      ctx.fillStyle = "rgba(255,206,75,.16)"; ctx.beginPath(); ctx.arc(m.x, m.y, 14, 0, 7); ctx.fill();
-      ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(m.x, m.y, 8 + Math.sin(tt * 8) * 1.5, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#fff8e1"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#fff8e1"; ctx.fillRect(m.x - 3, m.y - 4, 3, 3);
+      sombraObjeto(m.x, m.y + 8, 7);
+      const brillo = ctx.createRadialGradient(m.x - 3, m.y - 4, 1, m.x, m.y, 9);
+      brillo.addColorStop(0, "#fffbd7"); brillo.addColorStop(0.55, "#ffda77"); brillo.addColorStop(1, "#d9903b");
+      ctx.fillStyle = brillo; ctx.strokeStyle = "#704c32"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(m.x, m.y, 8, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fffce5"; ctx.beginPath(); ctx.arc(m.x - 3, m.y - 3, 1.5, 0, 7); ctx.fill();
     });
     bal.forEach(b => {
       const w = b.w || 10, h = b.h || 4;
       ctx.fillStyle = b.c || "#80deea"; ctx.globalAlpha = 0.24; ctx.fillRect(b.x - w / 2 - 3, b.y - h / 2 - 2, w + 6, h + 4);
-      ctx.globalAlpha = 1; ctx.fillRect(b.x - w / 2, b.y - h / 2, w, h);
+      ctx.globalAlpha = 1; rectRedondeado(b.x - w / 2, b.y - h / 2, w, h, h / 2); ctx.fill();
       if (w <= 46) { ctx.fillStyle = "#fff"; ctx.fillRect(b.x - w / 2 + 2, b.y - 1, Math.max(1, w - 4), 2); }
     });
     balE.forEach(b => { ctx.fillStyle = b.color || "#ff5252"; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); });
@@ -1333,21 +1629,41 @@ function getWeaponUsage() {
       const rebote = enS ? (movimiento ? Math.abs(Math.sin(dist / 9)) : 0.4 * Math.sin(tt * 2)) : (vy < 0 ? -1 : 1);
       ctx.translate(0, -rebote);
       const l = enS && movimiento ? Math.sin(dist / 9) * 3 : !enS ? (vy < 0 ? -2 : 2) : 0;
-      ctx.fillStyle = "#202d40"; ctx.fillRect(px + 4, py + 26, 7, PH - 26 + l); ctx.fillRect(px + 15, py + 26, 7, PH - 26 - l);
+      const progresoSolar = formaSolar ? Math.min(1, Math.max(0, tt - inicioFormaSolar)) : 0;
+      if (formaSolar) {
+        const radioAura = 30 + progresoSolar * 2 + Math.sin(tt * 3) * 2;
+        const aura = ctx.createRadialGradient(px + 13, py + 16, 5, px + 13, py + 16, radioAura);
+        aura.addColorStop(0, "rgba(255,215,95,.35)"); aura.addColorStop(1, "rgba(255,215,95,0)");
+        ctx.fillStyle = aura; ctx.fillRect(px - 23, py - 20, 72, 72);
+        if (progresoSolar < 1) {
+          ctx.globalAlpha = (1 - progresoSolar) * 0.65; ctx.strokeStyle = "#ffe080"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(px + 13, py + 16, 12 + progresoSolar * 30, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.3 + progresoSolar * 0.45; ctx.fillStyle = "#fff0ac";
+        for (let i = 0; i < 4; i++) {
+          const angulo = tt * 1.8 + i * Math.PI / 2;
+          ctx.fillRect(px + 12 + Math.cos(angulo) * 23, py + 15 + Math.sin(angulo) * 25, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = "#202d40"; rectRedondeado(px + 4, py + 26, 7, PH - 26 + l, 2); ctx.fill();
+      rectRedondeado(px + 15, py + 26, 7, PH - 26 - l, 2); ctx.fill();
       ctx.fillStyle = "#ff69c9"; ctx.fillRect(px + 4, py + 30 + l, 7, 2); ctx.fillRect(px + 15, py + 30 - l, 7, 2);
-      ctx.fillStyle = "#29374b"; ctx.fillRect(px - 2, py + 16, 5, 10);
-      ctx.fillStyle = "#15243a"; ctx.fillRect(px, py + 14, 26, 14);
-      ctx.fillStyle = SKINS[S.skin].b; ctx.fillRect(px + 1, py + 15, 24, 12);
-      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(px + 2, py + 15, 21, 2);
-      ctx.fillStyle = "rgba(8,28,48,.35)"; ctx.fillRect(px + 2, py + 25, 21, 2);
-      ctx.fillStyle = "#26374b"; ctx.fillRect(px + 5, py + 18, 13, 6);
-      ctx.fillStyle = "#ffef89"; ctx.fillRect(px + 9, py + 19, 5, 4);
+      ctx.fillStyle = "#29374b"; rectRedondeado(px - 2, py + 16, 5, 10, 2); ctx.fill();
+      ctx.fillStyle = "#15243a"; rectRedondeado(px, py + 14, 26, 14, 4); ctx.fill();
+      ctx.fillStyle = SKINS[S.skin].b; rectRedondeado(px + 1, py + 15, 24, 12, 3); ctx.fill();
+      const cuerpo = ctx.createLinearGradient(0, py + 15, 0, py + 27);
+      cuerpo.addColorStop(0, "rgba(255,255,255,.38)"); cuerpo.addColorStop(0.45, "rgba(255,255,255,0)"); cuerpo.addColorStop(1, "rgba(8,28,48,.32)");
+      ctx.fillStyle = cuerpo; rectRedondeado(px + 1, py + 15, 24, 12, 3); ctx.fill();
+      ctx.fillStyle = "#26374b"; rectRedondeado(px + 5, py + 18, 13, 6, 3); ctx.fill();
+      ctx.fillStyle = "#ffef89"; ctx.beginPath(); ctx.arc(px + 11.5, py + 21, 2.5, 0, 7); ctx.fill();
       ctx.fillStyle = "#fff9c4"; ctx.fillRect(px + 10, py + 19, 2, 2);
-      ctx.fillStyle = "#15243a"; ctx.fillRect(px + 1, py + 1, 24, 16);
-      ctx.fillStyle = SKINS[S.skin].h; ctx.fillRect(px + 2, py + 2, 22, 14);
-      ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillRect(px + 4, py + 2, 15, 2);
-      ctx.fillStyle = "rgba(8,28,48,.28)"; ctx.fillRect(px + 3, py + 13, 19, 2);
-      ctx.fillStyle = "#16283e"; ctx.fillRect(px + 8, py + 5, 16, 8);
+      ctx.fillStyle = "#15243a"; rectRedondeado(px + 1, py + 1, 24, 16, 5); ctx.fill();
+      ctx.fillStyle = SKINS[S.skin].h; rectRedondeado(px + 2, py + 2, 22, 14, 4); ctx.fill();
+      const casco = ctx.createLinearGradient(0, py + 2, 0, py + 16);
+      casco.addColorStop(0, "rgba(255,255,255,.42)"); casco.addColorStop(0.45, "rgba(255,255,255,0)"); casco.addColorStop(1, "rgba(8,28,48,.3)");
+      ctx.fillStyle = casco; rectRedondeado(px + 2, py + 2, 22, 14, 4); ctx.fill();
+      ctx.fillStyle = "#16283e"; rectRedondeado(px + 8, py + 5, 16, 8, 3); ctx.fill();
       const gesto = tiempoExpresion > 0 ? expresion : "";
       const mirada = !movimiento && enS && !gesto ? Math.round(Math.sin(tt * 1.2) * 2) : 0;
       ctx.fillStyle = gesto === "dolor" ? "#ff9eb2" : "#a8fbff";
@@ -1355,7 +1671,7 @@ function getWeaponUsage() {
       else if (gesto === "celebra") { ctx.fillRect(px + 11, py + 6, 3, 3); ctx.fillRect(px + 18, py + 6, 3, 3); ctx.fillRect(px + 13, py + 10, 6, 2); }
       else { ctx.fillRect(px + 12 + mirada, py + 7, 9, gesto === "dolor" ? 2 : 4); }
       ctx.fillStyle = "#ffffff"; ctx.fillRect(px + 13 + mirada, py + 7, 3, 2);
-      ctx.fillStyle = "#26374b"; ctx.fillRect(px + PW - 2, py + 18, 14, 6);
+      ctx.fillStyle = "#26374b"; rectRedondeado(px + PW - 2, py + 18, 14, 6, 3); ctx.fill();
       ctx.fillStyle = "#6b8298"; ctx.fillRect(px + PW, py + 18, 9, 2);
       ctx.fillStyle = "#ff72d3"; ctx.fillRect(px + PW + 7, py + 19, 3, 4);
       ctx.strokeStyle = "#81d4fa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 13, py + 2); ctx.lineTo(px + 13, py - 5); ctx.stroke();
@@ -1368,11 +1684,30 @@ function getWeaponUsage() {
         else if (S.accesorio === 4) { ctx.fillRect(px + 12, py - 14, 4, 5); ctx.fillRect(px + 9, py - 10, 6, 3); ctx.fillRect(px + 9, py - 7, 3, 4); }
         else { ctx.beginPath(); ctx.arc(px + 13, py - 10, 5, 0, 7); ctx.fill(); ctx.fillStyle = SKINS[S.skin].h; ctx.fillRect(px + 14, py - 15, 5, 6); }
       }
+      if (formaSolar) {
+        ctx.globalAlpha = Math.min(1, Math.max(0, progresoSolar * 1.6 - 0.2));
+        ctx.fillStyle = "#14243a"; ctx.fillRect(px - 6, py + 13, 11, 14); ctx.fillRect(px + 21, py + 13, 11, 14);
+        ctx.fillStyle = "#ffbd45"; ctx.fillRect(px - 5, py + 14, 9, 8); ctx.fillRect(px + 22, py + 14, 9, 8);
+        ctx.fillStyle = "#fff1a3"; ctx.fillRect(px - 4, py + 15, 7, 2); ctx.fillRect(px + 23, py + 15, 7, 2);
+        ctx.fillStyle = "#14243a"; rectRedondeado(px - 2, py - 2, 30, 18, 5); ctx.fill();
+        ctx.fillStyle = "#ffbd45"; rectRedondeado(px - 1, py - 1, 28, 15, 4); ctx.fill();
+        ctx.fillRect(px - 3, py - 6, 5, 7); ctx.fillRect(px + 24, py - 6, 5, 7);
+        ctx.fillStyle = "#fff1a3"; ctx.fillRect(px + 8, py - 1, 10, 3);
+        ctx.fillStyle = "#14243a"; rectRedondeado(px + 5, py + 3, 19, 8, 3); ctx.fill();
+        ctx.fillStyle = "#a8fbff"; ctx.fillRect(px + 8, py + 5, 13, 4);
+        ctx.fillStyle = "#14243a"; ctx.fillRect(px + 2, py + 15, 22, 12);
+        ctx.fillStyle = "#c9872d"; ctx.fillRect(px + 3, py + 16, 20, 10);
+        ctx.fillStyle = "#ffe080"; ctx.fillRect(px + 5, py + 17, 16, 2);
+        ctx.fillStyle = "#fff7c0"; ctx.fillRect(px + 10, py + 19, 6, 5);
+        ctx.fillStyle = "#ffbd45"; ctx.fillRect(px + 5, py + 28 + l, 6, 3); ctx.fillRect(px + 15, py + 28 - l, 6, 3);
+        ctx.fillRect(px + PW + 1, py + 17, 10, 3);
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     }
     if (ef.e) { ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px + 13, py + 17, 26, 0, 7); ctx.stroke(); }
     if (ef.s > 0) { ctx.strokeStyle = `hsl(${(tt * 400) % 360},90%,60%)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px + 13, py + 17, 28, 0, 7); ctx.stroke(); }
-    part.forEach(p => { ctx.globalAlpha = Math.max(0, p.v * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }); ctx.globalAlpha = 1;
+    part.forEach(p => { ctx.globalAlpha = Math.max(0, p.v * 2); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
     const absorbiendo = obs.some(o => o.absorbe && !o.dead && o.x > -o.w && o.x < W);
     if (cfg.osc || absorbiendo || (evento && evento.tipo === "apagon")) {
       const radio = Math.min(cfg.osc || 380, absorbiendo ? 220 : 380, evento && evento.tipo === "apagon" ? 170 : 380);
@@ -1403,7 +1738,11 @@ function getWeaponUsage() {
       ctx.fillText("🔧", reparacion.x, SUELO - 20);
     }
     if (secreto) {
-      ctx.fillStyle = "#fff59d"; ctx.beginPath(); ctx.arc(secreto.x, secreto.y, 12, 0, 7); ctx.fill();
+      sombraObjeto(secreto.x, secreto.y + 12, 9);
+      ctx.fillStyle = "#e8c788"; ctx.strokeStyle = "#694d37"; ctx.lineWidth = 2;
+      rectRedondeado(secreto.x - 10, secreto.y - 12, 20, 24, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff0bc"; ctx.fillRect(secreto.x - 6, secreto.y - 9, 12, 16);
+      ctx.fillStyle = "#bd915d"; ctx.fillRect(secreto.x - 10, secreto.y + 8, 20, 3);
       ctx.fillStyle = "#513a00"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", secreto.x, secreto.y);
     }
     if (S.companero > 0 && S.secretos.length >= COMPANEROS[S.companero].requiere) {
@@ -1417,6 +1756,13 @@ function getWeaponUsage() {
       ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(jefe.nom + (jefe.fase === 2 ? " · FASE 2" : ""), 320, 40);
       ctx.fillStyle = "#fff270"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillText("DISPARA AL OJO", 320, 55);
     }
+    if (encuentro && encuentro.activo && !encuentro.resuelto) {
+      ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.fillStyle = "#fff"; ctx.fillText(encuentro.n, 320, 30, 300);
+      ctx.fillStyle = encuentro.color; ctx.fillText(ARMAS[nivel - 1].n + ": DISPARA A LOS NÚCLEOS ILUMINADOS", 320, 45, 320);
+      ctx.fillText(armaGuardada ? "ARMA O C: EQUIPA EL ARMA ESPECIAL" : "SIN MUNICIÓN: RECOGE LA RECARGA", 320, 60, 320);
+      if (enS && plataformaDeApoyo()) ctx.fillText("PLATAFORMA: AGACHA + SALTA PARA BAJAR", 320, 75, 320);
+    }
     ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.font = "bold 18px system-ui, sans-serif";   // HUD
     ctx.fillStyle = "#ff5252"; ctx.fillText("♥".repeat(Math.max(0, vidas)), hudX, 8, Math.max(1, 190 - hudX));
     const contadorOrbes = "● " + monTom;
@@ -1428,6 +1774,7 @@ function getWeaponUsage() {
       ctx.font = "bold 18px system-ui, sans-serif";
     }
     if (arma) { ctx.fillStyle = "#fff"; ctx.fillText(arma.ic + " " + mun, hudX, 52); }
+    else if (armaGuardada) { ctx.fillStyle = "#fff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText("BÁSICO · " + armaGuardada.ic + " " + mun + " GUARDADOS", hudX, 55, Math.max(1, 190 - hudX)); ctx.font = "bold 18px system-ui, sans-serif"; }
     ctx.fillStyle = "#fff"; ctx.fillText((ef.e ? "🛡️ " : "") + (ef.i > 0 ? "🧲 " : "") + (ef.l > 0 ? "⏳ " : "") + (ef.s > 0 ? "⭐" : ""), hudX, 74);
     if (combo > 1) { ctx.fillStyle = "#fff59d"; ctx.fillText("⚡ x" + combo, hudX, 96); }
     if (supervivencia) {
@@ -1440,6 +1787,11 @@ function getWeaponUsage() {
     if (poderTiempo > 0) {
       ctx.fillStyle = "#b5faff"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "right";
       ctx.fillText(PODERES_JEFE[poderJefe - 1] + " · " + Math.ceil(poderTiempo) + " s", W - 12, 75);
+    }
+    if (!supervivencia && tutorial < 0 && !bandera) {
+      const perdidos = orbesRecogidos < monSp - mon.length;
+      ctx.fillStyle = perdidos ? "#ff9e9e" : "#ffe39b"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(formaSolar ? "FORMA SOLAR · SOLO VISUAL" : "FORMA SOLAR: " + orbesRecogidos + "/" + monSp + (perdidos ? " · ORBE PERDIDO" : ""), W - 12, 118, 185);
     }
     if (absorbiendo) {
       ctx.fillStyle = "#dfa4ff"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center";
@@ -1459,9 +1811,13 @@ function getWeaponUsage() {
   const menu = $("menu"), cont = $("cont");
   let vistaActual = "";
   // Ilustraciones dibujadas con SVG (formas vectoriales dentro del código)
-  const robot = (x, y) => `<rect x='${x}' y='${y + 14}' width='24' height='18' fill='#4fc3f7'/><rect x='${x + 2}' y='${y}' width='20' height='14' rx='3' fill='#81d4fa'/>
-    <rect x='${x + 12}' y='${y + 4}' width='8' height='6' fill='#fff'/><rect x='${x + 24}' y='${y + 18}' width='16' height='5' fill='#263238'/>
-    <rect x='${x + 4}' y='${y + 32}' width='6' height='8' fill='#37474f'/><rect x='${x + 15}' y='${y + 32}' width='6' height='8' fill='#37474f'/>`;
+  const robot = (x, y) => `<rect x='${x + 4}' y='${y + 30}' width='6' height='10' rx='2' fill='#26384b'/><rect x='${x + 15}' y='${y + 30}' width='6' height='10' rx='2' fill='#26384b'/>
+    <rect x='${x}' y='${y + 14}' width='24' height='18' rx='5' fill='#4fc3f7' stroke='#18344a' stroke-width='2'/>
+    <path d='M${x + 4} ${y + 17}h16' stroke='#e5ffff' stroke-opacity='.65' stroke-width='2'/>
+    <circle cx='${x + 12}' cy='${y + 23}' r='3' fill='#fff4a8'/>
+    <rect x='${x + 2}' y='${y}' width='20' height='15' rx='5' fill='#81d4fa' stroke='#18344a' stroke-width='2'/>
+    <rect x='${x + 10}' y='${y + 4}' width='12' height='7' rx='3' fill='#16283e'/><rect x='${x + 13}' y='${y + 6}' width='6' height='3' rx='1' fill='#b9ffff'/>
+    <rect x='${x + 22}' y='${y + 19}' width='18' height='6' rx='3' fill='#26384b'/><path d='M${x + 25} ${y + 20}h10' stroke='#b6e6f4'/>`;
   const svg = (alt, cuerpo) => `<svg viewBox='0 0 320 150' xmlns='http://www.w3.org/2000/svg' role='img' aria-label='${alt}'>${cuerpo}</svg>`;
   const ILU = {
     intro: svg("Chispa, un pequeño robot con su cañón de luz, frente a la ciudad de Lumen a oscuras y la torre del Gran Apagón.",
@@ -1568,6 +1924,7 @@ function getWeaponUsage() {
       h = cabecera("DESTINO " + String(esc).padStart(2, "0"), n.n, n.e) + ilusRegion(esc) +
         `<div class="ms-lista">` + tarjeta("◆", "Reto", n.r + " El orden y el ritmo de los obstáculos cambian en cada intento, con tramos de descanso.") +
         tarjeta("◎", "Enemigos", "Dispara al ojo marcado de los jefes; los saltos no los dañan. Cae sobre bichos, drones y torretas para derrotarlos.") +
+        tarjeta("◈", "Mecanismo regional", ENCUENTROS[esc - 1].n + ": usa " + ARMAS[esc - 1].n + " contra los núcleos iluminados. Si se agota, recoge otra recarga junto al mecanismo. Para bajar de una plataforma durante el encuentro, agáchate y pulsa SALTAR. Al terminar vuelves al cañón básico; usa ARMA o C para recuperar el especial.") +
         tarjeta("◈", "Exploración", "Los enemigos con un aro violeta roban luz: elimínalos para recuperarla. Cada región tiene varias rutas altas, cortas o largas, con plataformas y premios que cambian entre intentos; la ruta baja es más segura.") +
         tarjeta("⚡", "Poder", S.jefesVencidos.includes(anterior) ? "Poder inicial durante 20 segundos: " + PODERES_JEFE[anterior - 1] + " (" + EFECTOS_JEFE[anterior - 1] + ")." : "Derrota al jefe anterior para desbloquear su poder temporal en esta región.") +
         tarjeta("🔧", "Estaciones y secretos", "Acércate a las estaciones para reparar puentes o desactivar trampas. Busca la pieza de historia en una plataforma.") +
@@ -1746,6 +2103,7 @@ function getWeaponUsage() {
   boton($("bDer"), "derecha");
   boton($("bSalto"), "salto");
   boton($("bDisp"), "disparo");
+  $("bCambioArma").addEventListener("click", () => { if (modo === "jugando" && !vertical) cambiarArma(); });
   $("bMenu").addEventListener("click", alternar);
   const origenDisparo = new Map();
   $("bDisp").addEventListener("pointermove", e => {
@@ -1763,6 +2121,7 @@ function getWeaponUsage() {
     if (vertical) return;
     if (k === "p" || k === "escape") { if (!e.repeat) alternar(); return; }
     if (modo !== "jugando") return;
+    if (k === "c") { e.preventDefault(); if (!e.repeat) cambiarArma(); return; }
     const accion = teclas[k];
     if (accion) {
       e.preventDefault(); entradas[accion].add("k" + k);
@@ -1825,7 +2184,12 @@ function getWeaponUsage() {
     const desplazar = o => { o.y += d + (o.pasoAlta === undefined ? 0 : alturaRuta(SUELO, o.pasoAlta) - alturaRuta(nuevoSuelo, o.pasoAlta)); };
     py += d + (apoyo ? alturaRuta(SUELO, apoyo.pasoAlta) - alturaRuta(nuevoSuelo, apoyo.pasoAlta) : 0);
     if (py < 0) { py = 0; vy = Math.max(0, vy); }
-    obs.forEach(o => { desplazar(o); if (o.base !== undefined) o.base += d; });
+    obs.forEach(o => {
+      const yAnterior = o.y;
+      desplazar(o);
+      if (o.base !== undefined) o.base += d;
+      if (o.baseVuelo !== undefined) o.baseVuelo += o.y - yAnterior;
+    });
     mon.forEach(desplazar); plats.forEach(desplazar);
     armas.forEach(desplazar); poderes.forEach(desplazar);
     if (secreto) secreto.y += d;

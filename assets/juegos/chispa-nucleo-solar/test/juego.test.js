@@ -21,14 +21,16 @@ function juego(guardado, estadoDocumento = "loading", opciones = {}) {
     moveTo: (x, y) => trazos.push(["M", x, y]), lineTo: (x, y) => trazos.push(["L", x, y]),
     scale: (x, y) => escalas.push([x, y]), setTransform: (...valores) => transformaciones.push(valores),
     measureText: texto => ({ width: texto.length * 10 }),
-    fillRect(x, y, w, h) { if (opciones.registrarRectangulos) rectangulos.push({ x, y, w, h, color: this.fillStyle }); },
+    fillRect(x, y, w, h) { if (opciones.registrarRectangulos) rectangulos.push({ x, y, w, h, color: this.fillStyle, alpha: this.globalAlpha }); },
     fillText: (texto, x, y, maxWidth) => { textos.push(texto); posicionesTexto.push({ texto, x, y, maxWidth }); }
   }, { get: (objeto, clave) => clave in objeto ? objeto[clave] : () => {} });
   function elemento(id) {
     if (!elementos.has(id)) elementos.set(id, {
-      hidden: id === "juego" || id === "menu", style: estilo, eventos: new Map(),
+      hidden: id === "juego" || id === "menu", style: estilo, eventos: new Map(), atributos: new Map(),
       addEventListener(tipo, fn) { if (!this.eventos.has(tipo)) this.eventos.set(tipo, []); this.eventos.get(tipo).push(fn); },
       emitir(tipo, evento) { for (const fn of this.eventos.get(tipo) || []) fn(evento); },
+      setAttribute(nombre, valor) { this.atributos.set(nombre, valor); },
+      getAttribute(nombre) { return this.atributos.get(nombre); },
       setPointerCapture(id) { this.punteroCapturado = id; },
       getContext() { return lienzo; }
     });
@@ -479,6 +481,17 @@ test("enemigos y obstáculos no muestran signos de alerta y conservan los demás
   assert.equal(j.ejecutar("JSON.stringify({obs, jefe, vidas, px, py})"), antes);
 });
 
+test("las luces del contenedor muestran el daño y se destruye con dos impactos", () => {
+  const j = juego({ son: false, mus: false, vib: false }, "loading", { registrarRectangulos: true });
+  j.ejecutar('empezar(5); aparecer(0, "caja").x = 300; dib()');
+  const luces = () => j.rectangulos.filter(r => r.y === 33 && r.w === 5 && r.h === 3 && (r.x === 8 || r.x === 17)).slice(-2).map(r => r.color);
+  assert.deepEqual(luces(), ["#ffe39b", "#ffe39b"]);
+  j.ejecutar("danar(obs[0], 1); dib()");
+  assert.deepEqual(luces(), ["#ffe39b", "#6a3541"]);
+  j.ejecutar("danar(obs[0], 1)");
+  assert.equal(j.ejecutar("obs[0].dead"), 1);
+});
+
 test("los drones invocados aparecen y avanzan durante el combate contra el jefe", () => {
   const j = juego({ son: false, mus: false, vib: false });
   for (const nivel of [1, 3, 7, 10]) for (const mini of [true, false]) {
@@ -494,6 +507,63 @@ test("los drones invocados aparecen y avanzan durante el combate contra el jefe"
       bal = [{x: dron.x - 8, y: dron.y + dron.h / 2, vx: 640, dm: 1}]; act(0.016); })()`);
     assert.equal(j.ejecutar('obs.some(o => o.t === "dron")'), false);
   }
+});
+
+test("los drones patrullan en ambos ejes sin desviarse y su vuelo no depende del paso", () => {
+  function simular(paso, repeticiones) {
+    const j = juego({ son: false, mus: false, vib: false });
+    j.ejecutar(`empezar(4); miniHecho = forkHecho = secretoCreado = true;
+      prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+      obs = [{t: "dron", x: 500, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, ph: 0, amp: 40, fr: 3}];
+      for (let i = 0; i < ${repeticiones}; i++) act(${paso})`);
+    return j;
+  }
+  const normal = simular(0.016, 50), fino = simular(0.008, 100);
+  assert.ok(Math.abs(normal.ejecutar("obs[0].x - 500")) > 5);
+  assert.ok(Math.abs(normal.ejecutar("obs[0].y - (SUELO - 100)")) > 10);
+  assert.ok(Math.abs(normal.ejecutar("obs[0].x") - fino.ejecutar("obs[0].x")) < 1e-8);
+  assert.ok(Math.abs(normal.ejecutar("obs[0].y") - fino.ejecutar("obs[0].y")) < 1e-8);
+  normal.ejecutar("for (let i = 0; i < 600; i++) act(0.016)");
+  assert.ok(normal.ejecutar("Math.abs(obs[0].x - 500) <= 10.001"));
+  assert.ok(normal.ejecutar("obs[0].y >= 12 && obs[0].y + obs[0].h <= SUELO - 8"));
+});
+
+test("los drones de picado avisan, descienden y vuelven a patrullar una sola vez", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(4); miniHecho = forkHecho = secretoCreado = true;
+    prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    obs = [
+      {t: "dron", x: 370, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, ph: 0, amp: 40, fr: 3, pica: true},
+      {t: "dron", x: 420, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, ph: 0, amp: 40, fr: 3}
+    ]; act(0.4)`);
+  assert.equal(j.ejecutar("obs[0].tPicado < 0.45 && obs[0].y === obs[1].y"), true);
+  j.ejecutar("act(0.35)");
+  assert.ok(j.ejecutar("obs[0].y - obs[1].y") > 20);
+  j.ejecutar("act(0.25)");
+  assert.ok(j.ejecutar("obs[0].y + obs[0].h <= SUELO - 8"));
+  j.ejecutar("act(0.6); act(1)");
+  assert.equal(j.ejecutar("obs[0].tPicado"), 1.6);
+  assert.ok(Math.abs(j.ejecutar("obs[0].y - obs[1].y")) < 1e-8);
+});
+
+test("el picado puede alcanzar a Chispa después del aviso", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(4); miniHecho = forkHecho = secretoCreado = true; px = 160;
+    prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    obs = [{t: "dron", x: 170, y: SUELO - 100, w: 34, h: 20, hp: 1, vx: 0, ph: 0, amp: 40, fr: 3, pica: true}];
+    for (let i = 0; i < 25; i++) act(0.016)`);
+  assert.equal(j.ejecutar("vidas"), 3);
+  j.ejecutar("for (let i = 0; i < 50; i++) act(0.016)");
+  assert.equal(j.ejecutar("vidas"), 2);
+});
+
+test("el vuelo de los drones acompaña al escenario al cambiar el tamaño", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(4); prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    obs = [{t: "dron", x: 500, y: SUELO - alturaRuta(SUELO, 2) - 35, pasoAlta: 2,
+      w: 34, h: 20, hp: 1, vx: 0, ph: 1, amp: 20, fr: 2}];
+    act(0.2); innerWidth = 390; innerHeight = 844; ajustar(); const yDespuesDeGirar = obs[0].y; act(0)`);
+  assert.ok(Math.abs(j.ejecutar("obs[0].y - yDespuesDeGirar")) < 1e-8);
 });
 
 test("los jefes incorporan ráfagas y proyectiles diferentes en la segunda fase", () => {
@@ -566,6 +636,51 @@ test("los paisajes de las diez regiones son distintos y no alteran la partida", 
   assert.equal(paisajes.size, 10);
 });
 
+test("los objetos se dibujan sin alterar su estado y la recarga conserva su identificación", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1);
+    poderes = [0, 1, 2, 3].map((t, i) => ({x: 220 + i * 40, y: 120, t}));
+    armas = [{x: 400, y: 160, recargaEncuentro: true}];
+    mon = [{x: 460, y: 160}]; secreto = {x: 500, y: 120};
+    const objetosAntes = JSON.stringify({poderes, armas, mon, secreto}); dib()`);
+  assert.equal(j.ejecutar("JSON.stringify({poderes, armas, mon, secreto})"), j.ejecutar("objetosAntes"));
+  assert.ok(j.textos.includes("RECARGA"));
+  assert.ok(j.textos.includes("?"));
+  for (const icono of Array.from(j.ejecutar("PODER.map(p => p.ic).concat(ARMAS[0].ic)"))) {
+    assert.equal(j.textos.includes(icono), false);
+  }
+});
+
+test("las sombras de objetos siguen la superficie más cercana y no aparecen sobre huecos", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1);
+    obs = [{t: "hueco", x: 100, w: 40}];
+    plats = [{x: 200, y: SUELO - 60, w: 80}];
+    const sombras = []; ctx.ellipse = (...args) => sombras.push(args);
+    sombraObjeto(220, SUELO - 100, 10);
+    sombraObjeto(110, SUELO - 40, 10);
+    sombraObjeto(90, SUELO - 20, 10);
+    sombraObjeto(90, SUELO - 130, 10);
+    sombraObjeto(99, SUELO - 20, 10);
+    sombraObjeto(201, SUELO - 100, 10)`);
+  assert.equal(j.ejecutar("sombras.length"), 4);
+  assert.equal(j.ejecutar("sombras[0][1]"), j.ejecutar("plats[0].y + 1"));
+  assert.equal(j.ejecutar("sombras[1][1]"), j.ejecutar("SUELO + 1"));
+  assert.equal(j.ejecutar("sombras[2][0] + sombras[2][2]"), 100);
+  assert.equal(j.ejecutar("sombras[3][0] - sombras[3][2]"), 200);
+});
+
+test("la animación de los objetos no salta al desplazarse la cámara", () => {
+  const j = juego({ son: false, mus: false });
+  j.ejecutar(`empezar(1); obs = []; tt = 1; dist = 0;
+    poderes = [{x: 240, y: 120, t: 0}]; armas = [{x: 320, y: 160}];
+    let posiciones = []; ctx.translate = (x, y) => posiciones.push([x, y]);
+    dib(); const antes = posiciones.filter(p => p[0] === 240 || p[0] === 320).map(p => p[1]);
+    posiciones = []; poderes[0].x -= 100; armas[0].x -= 100; dist = 100; dib();
+    const despues = posiciones.filter(p => p[0] === 140 || p[0] === 220).map(p => p[1])`);
+  assert.deepEqual(Array.from(j.ejecutar("antes")), Array.from(j.ejecutar("despues")));
+});
+
 test("las plataformas tienen superficies contrastantes y dibujarlas no cambia la partida", () => {
   const j = juego({ son: false, mus: false }, "loading", { registrarRectangulos: true });
   j.ejecutar(`empezar(1); obs = []; plats = [
@@ -629,10 +744,11 @@ test("caer sobre enemigos los derrota y permite un doble salto tras rebotar", ()
     assert.equal(j.ejecutar("vidas"), 3, tipo);
     assert.equal(j.ejecutar("S.kills"), 1, tipo);
     assert.equal(j.ejecutar("combo"), 1, tipo);
-    assert.ok(j.ejecutar("vy") < 0, tipo);
+    const velocidadRebote = j.ejecutar("vy");
+    assert.ok(velocidadRebote < 0, tipo);
     j.ejecutar("sp = 0.12; act(0.016)");
     assert.equal(j.ejecutar("saltos"), 2, tipo);
-    assert.ok(j.ejecutar("vy") < -500, tipo);
+    assert.ok(j.ejecutar("vy") < velocidadRebote, tipo);
   }
 });
 
@@ -1082,6 +1198,87 @@ test("plataformas y huecos se detectan en su posición tras mover la cámara", (
   assert.ok(j.ejecutar("py > SUELO - PH"));
 });
 
+test("saltar poco después de salir de un borde conserva el doble salto", () => {
+  const tecla = { key: "ArrowUp", repeat: false, preventDefault() {} };
+  for (let nivel = 1; nivel <= 10; nivel++) for (let dificultad = 0; dificultad <= 2; dificultad++) for (const borde of ["plataforma", "hueco"]) {
+    const j = juego({ son: false, mus: false, vib: false, dif: dificultad });
+    j.ejecutar(`empezar(${nivel}); prox = proxPl = proxPoder = proxArma = Infinity; px = 160; derecha = true;
+      ${borde === "plataforma"
+        ? 'plats = [{x: 105, y: SUELO - 80, w: 60}]; py = plats[0].y - PH; act(0);'
+        : 'obs = [{t: "hueco", x: 150, y: SUELO, w: 110, h: 0, hp: 99, vx: 0}];'}
+      act(0.016);`);
+    const caso = `región ${nivel}, dificultad ${dificultad}, ${borde}`;
+    assert.equal(j.ejecutar("enS"), false, caso);
+    j.ejecutar("for (let i = 0; i < 5; i++) act(0.016)");
+    j.evento("keydown", tecla); j.evento("keyup", tecla); j.ejecutar("act(0.016)");
+    assert.equal(j.ejecutar("saltos"), 1, caso);
+    assert.ok(j.ejecutar("vy") < -580, caso);
+    j.evento("keydown", tecla); j.evento("keyup", tecla); j.ejecutar("act(0.016)");
+    assert.equal(j.ejecutar("saltos"), 2, caso);
+    j.evento("keydown", tecla); j.evento("keyup", tecla); j.ejecutar("act(0.016)");
+    assert.equal(j.ejecutar("S.jumps"), 2, caso);
+  }
+});
+
+test("el margen de salto caduca y se limpia al rebotar o reiniciar", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(1); prox = proxPl = proxPoder = proxArma = Infinity; px = 160; derecha = true;
+    plats = [{x: 105, y: SUELO - 80, w: 60}]; py = plats[0].y - PH;
+    act(0.016); for (let i = 0; i < 6; i++) act(0.016); sp = 0.12; act(0.016)`);
+  assert.equal(j.ejecutar("saltos"), 2);
+  j.ejecutar(`empezar(1); prox = proxPl = proxPoder = proxArma = Infinity; px = 160; derecha = true;
+    plats = [{x: 105, y: SUELO - 36, w: 60}]; py = plats[0].y - PH; act(0);
+    obs = [{t: "bicho", x: px, y: SUELO - 34, w: 28, h: 22, hp: 1, vx: 0}];
+    for (let i = 0; i < 5 && !kills; i++) act(0.016)`);
+  assert.equal(j.ejecutar("kills"), 1);
+  assert.equal(j.ejecutar("margenSalto"), 0);
+  j.ejecutar("sp = 0.12; act(0.016)");
+  assert.equal(j.ejecutar("saltos"), 2);
+  j.ejecutar("margenSalto = 0.1; empezar(1)");
+  assert.equal(j.ejecutar("margenSalto"), 0);
+});
+
+test("el botón táctil conserva el doble salto y la anticipación al aterrizar", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  const pulsar = id => {
+    const evento = { pointerId: id, preventDefault() {} };
+    j.elemento("bSalto").emitir("pointerdown", evento);
+    j.elemento("bSalto").emitir("pointerup", evento);
+  };
+  j.ejecutar(`empezar(1); prox = proxPl = proxPoder = proxArma = Infinity; px = 160; derecha = true;
+    plats = [{x: 105, y: SUELO - 80, w: 60}]; py = plats[0].y - PH; act(0); act(0.016)`);
+  pulsar(1); j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("saltos"), 1);
+  pulsar(2); j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("saltos"), 2);
+  j.ejecutar("plats = []; obs = []; py = SUELO - PH - 2; vy = 100; enS = false; saltos = 2");
+  pulsar(3); j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("enS"), true);
+  j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("saltos"), 1);
+  assert.ok(j.ejecutar("vy") < 0);
+});
+
+test("el primer salto conserva su altura y el doble salto gana un 30 % menos de altura", () => {
+  for (const nivel of [1, 6]) {
+    const j = juego({ son: false, mus: false, vib: false });
+    const medir = (plataforma, doble) => JSON.parse(j.ejecutar(`JSON.stringify((() => {
+      empezar(${nivel}); prox = proxPl = proxPoder = proxArma = Infinity;
+      if (${plataforma}) { plats = [{x: 40, y: SUELO - 20, w: 160}]; py = plats[0].y - PH; act(0); }
+      if (${doble}) { enS = false; saltos = 1; }
+      const inicio = py; let minimo = py, tiempo = 0; sp = 0.12;
+      do { act(0.004); minimo = Math.min(minimo, py); tiempo += 0.004; } while (!enS && tiempo < 3);
+      return {altura: inicio - minimo, tiempo, aterrizo: enS};
+    })())`));
+    const suelo = medir(false, false), plataforma = medir(true, false), doble = medir(false, true);
+    const gravedad = j.ejecutar("cfg.gr || 1800");
+    assert.equal(suelo.aterrizo && plataforma.aterrizo && doble.aterrizo, true, `región ${nivel}`);
+    assert.ok(Math.abs(plataforma.altura / suelo.altura - 1) < 0.01, `primer salto desde plataforma en región ${nivel}`);
+    assert.ok(Math.abs(suelo.altura / (620 ** 2 / (2 * gravedad)) - 1) < 0.02, `primer salto en región ${nivel}`);
+    assert.ok(Math.abs(doble.altura / (560 ** 2 / (2 * gravedad)) - 0.7) < 0.02, `doble salto en región ${nivel}`);
+  }
+});
+
 test("al caer sobre plataformas superpuestas Chispa aterriza en la superior", () => {
   for (const nivel of [4, 10]) for (const superiorPrimero of [false, true]) for (const superiorAlta of [false, true]) {
     const j = juego({ son: false, mus: false });
@@ -1343,6 +1540,188 @@ test("un cohete que alcanza el borde del punto débil daña al jefe", () => {
   assert.equal(j.ejecutar("jefe.hp"), 46);
 });
 
+test("cada mecanismo detiene la ruta y se resuelve con el arma de su región", () => {
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    const j = juego({ son: false, mus: false, vib: false });
+    j.ejecutar(`empezar(${nivel}); miniHecho = forkHecho = secretoCreado = true;
+      reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+      dist = meta * 0.78; px = 160; derecha = true; act(0);
+      encuentro.x = 400; act(0); encuentro.guardiaEn = Infinity; derecha = false;
+      Math.random = () => 0.5; disp = true`);
+    assert.equal(j.ejecutar("!!arma && arma === ARMAS[nivel - 1]"), true, `recarga inicial región ${nivel}`);
+    for (let i = 0; i < 3750 && !j.ejecutar("encuentro.resuelto"); i++) {
+      j.ejecutar(`if (${i} % 150 === 0 && enS) sp = 0.1; act(0.016)`);
+    }
+    assert.equal(j.ejecutar("encuentro.resuelto"), true, `región ${nivel}: ${j.ejecutar("JSON.stringify(encuentro.puntos)")}`);
+    assert.equal(j.ejecutar("especialUsada"), false, `misión región ${nivel}`);
+    const distancia = j.ejecutar("dist");
+    j.ejecutar("derecha = true; disp = false; act(0.1)");
+    assert.ok(j.ejecutar("dist") > distancia, `continuar región ${nivel}`);
+  }
+});
+
+test("el mecanismo rechaza el cañón básico y ofrece recargas repetibles sin avanzar", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = true;
+    reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    dist = meta * 0.78; px = 160; derecha = true; act(0); encuentro.x = 400; act(0);
+    encuentro.guardiaEn = Infinity; arma = null; mun = 0; armas = [];
+    bal = [{x: 400, y: SUELO - 20, vx: 0, dm: 99}]; act(0)`);
+  assert.equal(j.ejecutar("encuentro.puntos.every(p => p.hp > 0)"), true);
+  assert.equal(j.ejecutar("arma === ARMAS[0]"), true);
+  const distancia = j.ejecutar("dist");
+  j.ejecutar("for (let i = 0; i < 60; i++) act(0.016)");
+  assert.equal(j.ejecutar("dist"), distancia);
+  j.ejecutar("arma = ARMAS[0]; mun = 1; disparar(); bal = []; act(0)");
+  assert.equal(j.ejecutar("arma === ARMAS[0] && mun === ARMAS[0].mun"), true);
+  j.ejecutar("arma = null; mun = 0; act(0)");
+  assert.equal(j.ejecutar("arma === ARMAS[0] && mun === ARMAS[0].mun"), true);
+  j.ejecutar("empezar(1)");
+  assert.equal(j.ejecutar("encuentro === null && !encuentroHecho"), true);
+});
+
+test("la recarga alcanza a Chispa atrapada sobre una plataforma y vuelve al agotarse", () => {
+  for (const nivel of [4, 10]) {
+    const j = juego({ son: false, mus: false, vib: false });
+    j.ejecutar(`empezar(${nivel}); miniHecho = forkHecho = secretoCreado = true;
+      reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+      dist = meta * 0.78; crearEncuentro(); plats = [{x: 469, y: SUELO - 90, w: 120}];
+      px = 160; derecha = true;
+      while (plats[0].x > 195) act(0.016);
+      sp = 0.12; while (!encuentro.activo) act(0.016); encuentro.guardiaEn = Infinity`);
+    assert.equal(j.ejecutar("enS && Math.abs(py + PH - plats[0].y) < 1"), true, `región ${nivel}`);
+    assert.equal(j.ejecutar("arma === ARMAS[nivel - 1]"), true, `arma inicial región ${nivel}`);
+    j.ejecutar("mun = 1; disparar(); bal = []; act(0.016)");
+    assert.equal(j.ejecutar("arma === ARMAS[nivel - 1] && mun === ARMAS[nivel - 1].mun"), true, `recarga región ${nivel}`);
+    j.ejecutar("cambiarArma(); act(0.016)");
+    assert.equal(j.ejecutar("!arma && armaGuardada === ARMAS[nivel - 1] && !armas.some(a => a.recargaEncuentro)"), true);
+    j.ejecutar("cambiarArma(); mun = 1; disparar(); bal = []; act(0.016)");
+    assert.equal(j.ejecutar("arma === ARMAS[nivel - 1] && mun === ARMAS[nivel - 1].mun"), true, `segunda recarga región ${nivel}`);
+    j.evento("keydown", { key: "s", repeat: false, preventDefault() {} });
+    j.evento("keydown", { key: "z", repeat: false, preventDefault() {} });
+    j.ejecutar("act(0.016)");
+    j.evento("keyup", { key: "s" }); j.evento("keyup", { key: "z" });
+    j.ejecutar("for (let i = 0; i < 120 && !enS; i++) act(0.016)");
+    assert.equal(j.ejecutar("enS && py + PH === SUELO && plats.length === 1"), true, `salida región ${nivel}`);
+    j.ejecutar("disp = true; for (let i = 0; i < 1000 && !encuentro.resuelto; i++) act(0.016)");
+    assert.equal(j.ejecutar("encuentro.resuelto"), true, `mecanismo región ${nivel}`);
+  }
+});
+
+test("agacharse y saltar permite bajar durante el encuentro sin cambiar el salto normal", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(4); crearEncuentro(); encuentro.x = 400; encuentro.activo = true;
+    encuentro.guardiaEn = Infinity; px = 100; plats = [{x: 40, y: SUELO - 90, w: 150}];
+    py = plats[0].y - PH; enS = true`);
+  const disparo = j.elemento("bDisp"), salto = j.elemento("bSalto");
+  disparo.emitir("pointerdown", { pointerId: 1, clientY: 100, preventDefault() {} });
+  disparo.emitir("pointermove", { pointerId: 1, clientY: 140 });
+  salto.emitir("pointerdown", { pointerId: 2, preventDefault() {} });
+  j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("!enS && vy > 0 && py + PH > plats[0].y"), true);
+  disparo.emitir("pointerup", { pointerId: 1 });
+  salto.emitir("pointerup", { pointerId: 2 });
+  j.ejecutar(`empezar(4); prox = proxPl = proxPoder = proxArma = Infinity;
+    plats = [{x: 40, y: SUELO - 90, w: 150}]; px = 100; py = plats[0].y - PH;
+    enS = true; agacha = true; sp = 0.12; act(0.016)`);
+  assert.ok(j.ejecutar("vy") < 0);
+});
+
+test("al resolver el mecanismo se conserva el arma y la misión sigue usando el cañón básico", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = true;
+    reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    dist = meta * 0.78; crearEncuentro(); encuentro.x = 400; px = 160; act(0);
+    encuentro.guardiaEn = Infinity; mun = 7; encuentro.puntos[1].hp = 0; tt = 0;
+    bal = [{x: 413, y: SUELO - 20, vx: 0, dm: 1, especial: true}]; act(0)`);
+  assert.equal(j.ejecutar("encuentro.resuelto && !arma && armaGuardada === ARMAS[0] && mun === 7"), true);
+  assert.equal(j.elemento("bCambioArma").disabled, false);
+  assert.equal(j.elemento("bCambioArma").getAttribute("aria-pressed"), "false");
+  j.ejecutar("derecha = true; while (encuentro) act(0.016); derecha = false; disparar()");
+  assert.equal(j.ejecutar("!especialUsada && mun === 7"), true);
+  j.ejecutar("fin(true)");
+  assert.equal(j.ejecutar("S.misiones.includes(1)"), true);
+});
+
+test("el botón y la tecla C cambian de arma sin perder munición ni actuar en pausa", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar("empezar(1); armas = [{x: px + 13, y: SUELO - 22}]; act(0); mun = 3");
+  assert.equal(j.elemento("bCambioArma").disabled, false);
+  j.elemento("bCambioArma").emitir("click", {});
+  assert.equal(j.ejecutar("!arma && armaGuardada === ARMAS[0] && mun === 3"), true);
+  j.ejecutar("disparar()");
+  assert.equal(j.ejecutar("mun"), 3);
+  const tecla = { key: "c", repeat: false, preventDefault() {} };
+  j.evento("keydown", tecla);
+  assert.equal(j.ejecutar("arma === ARMAS[0] && !armaGuardada && mun === 3"), true);
+  assert.equal(j.elemento("bCambioArma").getAttribute("aria-pressed"), "true");
+  j.evento("keydown", { ...tecla, repeat: true });
+  assert.equal(j.ejecutar("arma === ARMAS[0]"), true);
+  j.ejecutar("alternar()");
+  j.elemento("bCambioArma").emitir("click", {});
+  j.evento("keydown", tecla);
+  assert.equal(j.ejecutar("arma === ARMAS[0]"), true);
+  j.ejecutar("alternar(); mun = 1; disparar()");
+  assert.equal(j.ejecutar("!arma && !armaGuardada"), true);
+  assert.equal(j.elemento("bCambioArma").disabled, true);
+  j.ejecutar("empezar(2)");
+  assert.equal(j.ejecutar("!arma && !armaGuardada && mun === 0"), true);
+});
+
+test("el encuentro llega desde la ruta y sus guardianes tienen patrones sin generar orbes", () => {
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    const j = juego({ son: false, mus: false, vib: false });
+    j.ejecutar(`empezar(${nivel}); miniHecho = forkHecho = secretoCreado = true;
+      reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+      dist = meta * 0.78; px = 160; derecha = true; act(0);
+      for (let i = 0; i < 500 && !encuentro.activo; i++) act(0.016)`);
+    assert.equal(j.ejecutar("encuentro.activo && encuentro.x === 400 && !jefe"), true, `entrada región ${nivel}`);
+    const distancia = j.ejecutar("dist"), orbes = j.ejecutar("monSp");
+    j.ejecutar("for (let i = 0; i < 320; i++) act(0.016)");
+    assert.equal(j.ejecutar("dist"), distancia);
+    assert.equal(j.ejecutar("monSp"), orbes);
+    assert.equal(j.ejecutar("obs.filter(o => o.guardiaEncuentro).length"), 1);
+    if (j.ejecutar("encuentro.guardia !== 'torreta'")) {
+      j.ejecutar("act(0.5); const lento = obs.find(o => o.guardiaEncuentro).vx; act(0.6); var rapido = obs.find(o => o.guardiaEncuentro).vx; var cambioRitmo = lento !== rapido");
+      assert.equal(j.ejecutar("cambioRitmo"), true, `ritmo región ${nivel}`);
+    } else {
+      j.ejecutar("act(1.6); act(1.8)");
+      assert.deepEqual(Array.from(j.ejecutar("balE.map(b => SUELO - b.y)")), [18, 55]);
+    }
+  }
+});
+
+test("el mecanismo y la recarga permanecen accesibles al girar y pausar", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(6); miniHecho = forkHecho = secretoCreado = true;
+    reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    dist = meta * 0.78; px = 30; act(0); encuentro.x = 400; act(0);
+    innerWidth = 390; innerHeight = 844; ajustar(); dib()`);
+  assert.equal(j.ejecutar("armas.some(a => a.recargaEncuentro && a.y === SUELO - 22)"), true);
+  assert.ok(j.textos.includes("SIN MUNICIÓN: RECOGE LA RECARGA"));
+  const tiempo = j.ejecutar("tt"), distancia = j.ejecutar("dist");
+  j.ejecutar("alternar(); bucle(500); innerWidth = 844; innerHeight = 390; ajustar()");
+  assert.equal(j.ejecutar("tt"), tiempo);
+  assert.equal(j.ejecutar("dist"), distancia);
+  j.ejecutar("alternar(); px = 160; py = SUELO - PH; enS = true; act(0)");
+  assert.equal(j.ejecutar("arma === ARMAS[5]"), true);
+});
+
+test("el encuentro deja pasar orbes pendientes y solo permite el arma en la zona de misión", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = true;
+    reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+    dist = meta * 0.78; px = 160; derecha = true; monSp = 1; mon = [{x: 500, y: py + 15}]; act(0);
+    encuentro.x = 400; act(0); encuentro.guardiaEn = Infinity;
+    encuentro.puntos.forEach(p => danarPunto(p, 99)); derecha = true;
+    for (let i = 0; i < 100 && mon.length; i++) act(0.016)`);
+  assert.equal(j.ejecutar("orbesRecogidos"), 1);
+  j.ejecutar("empezar(1); arma = ARMAS[0]; mun = 3; disparar(); crearEncuentro(); encuentro.x = 400; act(0); disparar(); fin(true)");
+  assert.equal(j.ejecutar("S.misiones.includes(1)"), false);
+  j.ejecutar("empezar(1); crearEncuentro(); encuentro.x = 400; px = 160; act(0); disparar(); fin(true)");
+  assert.equal(j.ejecutar("S.misiones.includes(1)"), true);
+});
+
 test("el avance de la región se detiene durante el combate y continúa después", () => {
   const j = juego({ son: false });
   j.ejecutar("empezar(1); miniHecho = true; dist = meta * 0.5; prox = Infinity; px = 160; derecha = true; jefe = nuevoJefe(true); jefe.cd = Infinity");
@@ -1353,6 +1732,81 @@ test("el avance de la región se detiene durante el combate y continúa después
   j.ejecutar("danarJefe(999); congelar = 0; act(0.033)");
   assert.ok(j.ejecutar("dist") > distancia);
   assert.equal(j.ejecutar("jefe"), null);
+});
+
+test("recoger todos los orbes activa la forma solar durante el jefe final de cada región", () => {
+  for (let nivel = 1; nivel <= 10; nivel++) {
+    const j = juego({ son: false, mus: false, vib: false });
+    j.ejecutar(`empezar(${nivel}); miniHecho = forkHecho = secretoCreado = encuentroHecho = true;
+      reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity;
+      dist = meta; px = 160; derecha = true; monSp = 3; orbesRecogidos = 2;
+      mon = [{x: px + 130, y: py + 15}]; act(0.016)`);
+    assert.equal(j.ejecutar("jefe"), null, `último orbe pendiente en región ${nivel}`);
+    for (let i = 0; i < 120 && !j.ejecutar("jefe"); i++) j.ejecutar("act(0.016)");
+    assert.equal(j.ejecutar("orbesRecogidos"), 3, `último orbe en región ${nivel}`);
+    assert.equal(j.ejecutar("!!jefe && !jefe.mini && formaSolar"), true, `región ${nivel}`);
+    j.ejecutar("derecha = false; jefe.cd = Infinity; jefe.x = 500; for (let i = 0; i < 600; i++) act(0.016); dib()");
+    assert.equal(j.ejecutar("formaSolar"), true);
+    assert.ok(j.textos.includes("FORMA SOLAR · SOLO VISUAL"));
+    j.ejecutar("disparar()");
+    assert.equal(j.ejecutar("bal[0].dm"), 1);
+    const vidas = j.ejecutar("vidas");
+    j.ejecutar("golpe()");
+    assert.equal(j.ejecutar("vidas"), vidas - 1);
+    j.ejecutar("danarJefe(999)");
+    assert.equal(j.ejecutar("formaSolar"), false);
+    j.ejecutar(`empezar(${nivel})`);
+    assert.equal(j.ejecutar("formaSolar"), false);
+  }
+});
+
+test("la transformación solar se anima sin alterar la partida y se detiene al pausar", () => {
+  const j = juego({ son: false, mus: false, vib: false }, "loading", { registrarRectangulos: true });
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = encuentroHecho = true; reparacion = {x: -10000, hecha: true};
+    prox = proxPl = proxPoder = proxArma = proximoEvento = Infinity; dist = meta; monSp = orbesRecogidos = 2; act(0);
+    jefe.cd = Infinity; jefe.x = 500`);
+  const dibujar = () => {
+    j.rectangulos.length = 0;
+    const estado = j.ejecutar("JSON.stringify({px, py, vidas, jefe, bal, formaSolar, tt})");
+    j.ejecutar("dib()");
+    assert.equal(j.ejecutar("JSON.stringify({px, py, vidas, jefe, bal, formaSolar, tt})"), estado);
+    return {
+      armadura: j.rectangulos.find(r => r.color === "#c9872d").alpha,
+      destellos: j.rectangulos.filter(r => r.color === "#fff0ac").map(r => [r.x, r.y])
+    };
+  };
+  const inicio = dibujar();
+  j.ejecutar("act(0.4)");
+  const medio = dibujar();
+  assert.ok(inicio.armadura < medio.armadura && medio.armadura < 1);
+  assert.notDeepEqual(inicio.destellos, medio.destellos);
+  j.ejecutar("alternar(); bucle(500)");
+  assert.deepEqual(dibujar(), medio);
+  j.ejecutar("alternar(); act(0.8)");
+  const final = dibujar();
+  assert.equal(final.armadura, 1);
+  assert.notDeepEqual(final.destellos, medio.destellos);
+  j.ejecutar("danarJefe(999)");
+  j.rectangulos.length = 0; j.ejecutar("dib()");
+  assert.equal(j.rectangulos.some(r => r.color === "#c9872d" || r.color === "#fff0ac"), false);
+});
+
+test("perder un orbe impide la forma solar sin bloquear al jefe final", () => {
+  const j = juego({ son: false, mus: false, vib: false });
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = encuentroHecho = true;
+    reparacion = {x: -10000, hecha: true}; prox = proxPl = proxPoder = proxArma = Infinity;
+    dist = meta; px = 160; derecha = true; monSp = 2; orbesRecogidos = 1; monTom = 6;
+    mon = [{x: -19, y: py + 15}]; act(0.016); dib()`);
+  assert.equal(j.ejecutar("jefe"), null);
+  assert.ok(j.textos.includes("FORMA SOLAR: 1/2 · ORBE PERDIDO"));
+  j.ejecutar("act(0.016)");
+  assert.equal(j.ejecutar("!!jefe && !jefe.mini"), true);
+  assert.equal(j.ejecutar("formaSolar"), false);
+  j.ejecutar(`empezar(1); miniHecho = forkHecho = secretoCreado = encuentroHecho = true; reparacion = {x: -10000, hecha: true};
+    dist = meta; monSp = 3; orbesRecogidos = 1; monTom = 6; mon = [{x: 400, y: py + 15}]; act(0)`);
+  assert.equal(j.ejecutar("!!jefe && !formaSolar"), true);
+  j.ejecutar("empezar(1); miniHecho = forkHecho = secretoCreado = encuentroHecho = true; reparacion = {x: -10000, hecha: true}; dist = meta; act(0)");
+  assert.equal(j.ejecutar("!!jefe && !formaSolar"), true);
 });
 
 test("el premio del vigía no cuenta como orbes recogidos para las estrellas", () => {

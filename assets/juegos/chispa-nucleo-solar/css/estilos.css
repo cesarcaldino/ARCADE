@@ -19,7 +19,8 @@
   #carga { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow: auto;
     padding: calc(12px + env(safe-area-inset-top, 0px)) 20px calc(12px + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box; text-align: center; color: #eafcff;
-    background: radial-gradient(ellipse at 50% 42%, #30305e 0%, #10152d 40%, #070a16 80%); }
+    background: radial-gradient(ellipse at 50% 38%, rgba(147,92,181,.24), transparent 38%),
+      radial-gradient(ellipse at 50% 42%, #303b61 0%, #101b32 45%, #070a16 85%); }
   #carga[hidden], #juego[hidden] { display: none; }
   .carga__contenido { width: min(100%, 380px); }
   .carga__etiqueta { margin: 0 0 12px; color: #71edf4; font: 700 .7rem monospace; letter-spacing: .18em; }
@@ -62,37 +63,44 @@
   #ctl button { box-sizing: border-box; width: max(48px, var(--ctl-tam, 100%)); aspect-ratio: 1; padding: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     touch-action: none; pointer-events: auto; line-height: 1; }
-  #bIzq, #bDer { color: #e9ffff; font-size: 1.15rem; border: 2px solid #50f6ff;
-    background: linear-gradient(145deg, rgba(21, 86, 112, .9), rgba(7, 18, 38, .92));
-    text-shadow: 0 0 10px #50f6ff; box-shadow: inset 0 0 13px #00d9ff55, 0 0 10px #00eaff99; }
+  #bIzq, #bDer { color: #e9ffff; font-size: 1.15rem; border: 2px solid #77edf4;
+    background: linear-gradient(145deg, rgba(57, 127, 147, .92), rgba(13, 35, 57, .94));
+    text-shadow: 0 0 10px #50f6ff; box-shadow: inset 0 1px 5px #d6ffff55, inset 0 -7px 12px #071a2a66, 0 3px 12px #00eaff55; }
   #bIzq { border-radius: 18px 7px 7px 18px; }
   #bDer { border-radius: 7px 18px 18px 7px; }
   #bSalto, #bDisp { border-radius: 50%; font-size: .55rem; letter-spacing: .04em;
     text-shadow: 0 0 8px currentColor; }
-  #bSalto { background: radial-gradient(circle at 35% 25%, rgba(33, 155, 194, .92), rgba(7, 30, 59, .93) 75%);
-    color: #e8ffff; border: 2px solid #57f7ff; box-shadow: inset 0 0 14px #4cf8ff88, 0 0 14px #00eaffbb; }
-  #bDisp { background: radial-gradient(circle at 35% 25%, rgba(212, 49, 158, .92), rgba(53, 12, 55, .93) 75%);
-    color: #fff0fc; border: 2px solid #ff6fe6; box-shadow: inset 0 0 14px #ff7be488, 0 0 14px #ff35cfbb; }
+  #bSalto { background: radial-gradient(circle at 35% 25%, rgba(99, 202, 219, .95), rgba(12, 48, 73, .95) 75%);
+    color: #e8ffff; border: 2px solid #80f3f6; box-shadow: inset 0 2px 6px #e3ffff77, inset 0 -8px 14px #082a4666, 0 3px 14px #00eaff66; }
+  #bDisp { background: radial-gradient(circle at 35% 25%, rgba(229, 104, 187, .95), rgba(70, 18, 65, .95) 75%);
+    color: #fff0fc; border: 2px solid #ff93e5; box-shadow: inset 0 2px 6px #ffe4fa77, inset 0 -8px 14px #3a0c3966, 0 3px 14px #ff35cf66; }
   .ctl-icono { font-size: 1.5rem; line-height: 1; }
   #bMenu { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; z-index: 3; width: 52px; height: 44px; min-height: 0;
     background: rgba(9,19,38,.85); color: #83f8ff; border: 1px solid #5ae6f2; }
+  #bCambioArma { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 68px; z-index: 3; width: 52px; height: 48px;
+    padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+    background: rgba(9,19,38,.85); color: #ffe39b; border: 1px solid #ffd36a; font-size: .6rem; touch-action: manipulation; }
+  #bCambioArma span:first-child { font-size: 1.25rem; }
+  #bCambioArma:disabled { opacity: .4; cursor: default; }
   @media (min-aspect-ratio: 1/1) {              /* horizontal: el juego ocupa toda la pantalla y los botones van encima */
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   }
-  #menu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(8,10,18,.72);
+  #menu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 35%, rgba(40,39,68,.67), rgba(8,10,18,.82));
     padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; overflow-y: auto; touch-action: pan-y; }
   #menu[hidden], #toast[hidden] { display: none; }
-  .caja { width: min(100%, 420px); background: var(--card); border: 1px solid #5cdfea; border-radius: 16px; padding: 18px; box-sizing: border-box;
-    max-height: 100%; overflow-y: auto; box-shadow: 0 0 24px rgba(58,220,238,.18), 0 0 50px rgba(245,63,182,.12); }
+  .caja { width: min(100%, 420px); background: linear-gradient(145deg, rgba(135,226,239,.08), transparent 55%), var(--card);
+    border: 1px solid #5cdfea; border-radius: 18px; padding: 18px; box-sizing: border-box;
+    max-height: 100%; overflow-y: auto; box-shadow: inset 0 1px rgba(234,255,255,.14), 0 12px 40px rgba(0,0,0,.4), 0 0 28px rgba(58,220,238,.16); }
   .caja svg { display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 10px; }
   .caja h2 { margin: 0 0 10px; font-size: 1.35rem; text-align: center; letter-spacing: .03em; }
   .caja p { margin: 0 0 10px; line-height: 1.5; }
   .caja > button { display: block; width: 100%; margin: 8px 0; }
   .caja .pri { background: #9af9ff; color: #102637; border-color: #b6fcff; }
   .caja.menu-principal { width: min(100%, 500px); padding: 0; color: #eafcff; border-color: #3f8fa5;
-    background: #0c1527; box-shadow: 0 0 30px rgba(48,221,239,.16), 0 16px 70px rgba(0,0,0,.65); }
+    background: linear-gradient(155deg, #14283d, #0c1527 60%); box-shadow: inset 0 1px rgba(234,255,255,.12), 0 0 30px rgba(48,221,239,.16), 0 16px 70px rgba(0,0,0,.65); }
   .mp-portada { position: relative; overflow: hidden; padding: 16px 18px 12px; border-bottom: 1px solid #285168;
-    background: radial-gradient(circle at 78% 48%, rgba(147,50,154,.35), transparent 35%), linear-gradient(140deg, #10243b, #15152e); }
+    background: radial-gradient(circle at 78% 48%, rgba(185,86,170,.32), transparent 42%), linear-gradient(140deg, #16364b, #1a1b37); }
   .mp-portada::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16;
     background: repeating-linear-gradient(0deg, transparent 0 15px, #71edf4 16px), repeating-linear-gradient(90deg, transparent 0 39px, #71edf4 40px);
     mask-image: linear-gradient(90deg, transparent, #000); }
@@ -110,8 +118,8 @@
   .mp-franja span:nth-child(2) { color: #ff8ed8; }
   .mp-panel { padding: 14px 16px 16px; }
   .mp-panel button { width: 100%; padding: 8px; font-size: .82rem; line-height: 1.2; }
-  .mp-panel .mp-jugar { background: linear-gradient(100deg, #6eeffa, #b4faff); color: #09263b; border-color: #b5fbff;
-    font-size: 1rem; letter-spacing: .02em; box-shadow: 0 0 18px rgba(80,231,247,.22); }
+  .mp-panel .mp-jugar { background: linear-gradient(120deg, #8df3f5, #c8ffff); color: #09263b; border-color: #d3ffff;
+    font-size: 1rem; letter-spacing: .02em; box-shadow: inset 0 1px rgba(255,255,255,.8), 0 4px 18px rgba(80,231,247,.22); }
   .mp-panel .mp-jugar:hover, .mp-panel .mp-jugar:focus-visible { background: linear-gradient(100deg, #a2f9ff, #f1ffff); }
   .mp-rapido, .mp-cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .mp-rapido { margin-top: 8px; }
@@ -147,14 +155,14 @@
   .ms-dos-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ms-tarjeta, .ms-opcion { box-sizing: border-box; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center;
     gap: 10px; width: 100%; padding: 10px; border: 1px solid #324c62; border-radius: 10px; color: #eafcff;
-    background: linear-gradient(110deg, #192b40, #141e34); text-align: left; }
+    background: linear-gradient(125deg, #203b4f, #152238); box-shadow: inset 0 1px rgba(219,250,255,.06); text-align: left; }
   .ms-opcion { min-height: 60px; font-size: inherit; }
   .ms-opcion:hover, .ms-opcion:focus-visible { border-color: #70ebf3; background: #1d384b; }
   .ms-opcion.seleccionada { border-color: #65e9ec; box-shadow: inset 3px 0 #65e9ec; }
   .ms-tarjeta.completada { border-color: #478b85; }
   .ms-tarjeta.bloqueada { border-color: #394052; }
   .ms-icono { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #386c7c; border-radius: 9px;
-    color: #8af7f7; background: #102a3c; font-size: 1.15rem; }
+    color: #8af7f7; background: linear-gradient(145deg, #234b5c, #102a3c); font-size: 1.15rem; }
   .bloqueada .ms-icono { border-color: #464c60; background: #1b2537; }
   .ms-texto { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
   .ms-texto strong { color: #f0fbff; font-size: .86rem; line-height: 1.25; }
